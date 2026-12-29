@@ -47,7 +47,7 @@ Use hard limits only for real safety or platform constraints:
 
 ## Trial evaluation
 
-Run the next-thread trial in `NEXT_THREAD_TRIAL.md`. Compare:
+Try the policy on the next thread. Compare:
 
 - verified product outcomes per session
 - commits per implementation session
