@@ -11,7 +11,9 @@ tags: [planning, design, implementation, workflow, documentation]
 
 ## Overview
 
-Write comprehensive implementation plans assuming the implementer has zero context for the codebase and questionable taste. Document everything they need: which files to touch, complete code, testing commands, docs to check, how to verify. Give them bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Write comprehensive implementation plans assuming the implementer has zero context for the codebase and questionable taste. Document everything they need: which files to touch, complete code, testing commands, docs to check, how to verify. Give them bite-sized tasks. DRY. YAGNI. Frequent commits.
+
+Use the proof the user and repository allow. The test steps below are for repositories that keep tests. Where committed tests are banned, replace them with a throwaway check of the real behavior that fails before the change and passes after it, and leave test files out of the plan and the commit.
 
 Assume the implementer is a skilled developer but knows almost nothing about the toolset or problem domain. Assume they don't know good test design very well.
 
@@ -163,7 +165,7 @@ Decide:
 
 Create tasks in order:
 1. Setup/infrastructure
-2. Core functionality (TDD for each)
+2. Core functionality (with its proof)
 3. Edge cases
 4. Integration
 5. Cleanup/documentation
@@ -185,7 +187,7 @@ Check:
 - [ ] Code examples are complete (copy-pasteable)
 - [ ] Commands are exact with expected output
 - [ ] No missing context
-- [ ] DRY, YAGNI, TDD principles applied
+- [ ] DRY and YAGNI applied, and the proof is one the repository allows
 
 ### Step 7: Save the Plan
 
@@ -226,7 +228,7 @@ class User:
 
 ### TDD (Test-Driven Development)
 
-Every task that produces code should include the full TDD cycle:
+In a repository that keeps tests, every task that produces code should include the full TDD cycle:
 1. Write failing test
 2. Run to verify failure
 3. Write minimal code
@@ -246,7 +248,7 @@ When converting an audit or review report into a plan for coding subagents:
 
 1. Start with a short credibility read: which findings are confirmed/high-value, which are lower priority, and which need re-audit.
 2. Do not turn every finding into a same-priority todo. Group related findings into class-level workstreams such as protocol contract, resilience, liveness, config, or UX cleanup.
-3. Include copy-paste subagent prompts with exact repo root, files in scope, non-goals, TDD/regression-first process, verification commands, and acceptance criteria.
+3. Include copy-paste subagent prompts with exact repo root, files in scope, non-goals, the proof the repository allows, verification commands, and acceptance criteria.
 4. Serialize tasks that touch the same files; if parallelizing, use worktrees and define merge order.
 5. Preserve safety and secret boundaries explicitly in every prompt.
 
@@ -280,7 +282,8 @@ Exact file paths
 Complete code (copy-pasteable)
 Exact commands with expected output
 Verification steps
-DRY, YAGNI, TDD
+DRY, YAGNI
+Proof the repository allows
 Frequent commits
 ```
 
