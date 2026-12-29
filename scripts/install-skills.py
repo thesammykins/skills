@@ -564,13 +564,13 @@ def parse_args() -> argparse.Namespace:
         "external", help="preview or install skills managed by the npx skills CLI"
     )
     external_parser.add_argument(
-        "--apply", action="store_true", help="run the displayed network install commands"
+        "--apply", action="store_true", help="download the reviewed revisions and install the skills"
     )
     external_parser.add_argument(
         "--project", action="store_true", help="install for the current project instead of globally"
     )
     external_parser.add_argument(
-        "--agent", action="append", dest="agents", metavar="NAME", help="target agent (default: all)"
+        "--agent", action="append", dest="agents", metavar="NAME", help="target agent (repeatable; default: default_agents in external-skills.toml)"
     )
     external_parser.add_argument(
         "--force-skill", action="append", dest="force_skills", default=[], metavar="NAME",

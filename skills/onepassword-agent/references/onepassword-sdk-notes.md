@@ -6,11 +6,11 @@
 - Source `scripts/load-token.zsh` once as the explicit auth/bootstrap action for a new agent/session. It can call `op read` and may trigger Touch ID or a 1Password approval prompt.
 - After that first source, run `node scripts/op-agent.mjs ...` for all 1Password interactions. Do not source the loader before each helper command.
 - The loader writes a local `0600` token cache by default under `${OP_AGENT_CACHE_DIR:-${XDG_RUNTIME_DIR:-${TMPDIR:-$HOME/.cache}}/onepassword-agent}/op-service-account-token` so later fresh tool shells can reuse the service account token without another Touch ID prompt.
-- The helper reads `OP_SERVICE_ACCOUNT_TOKEN` first and then the local cache. It only calls `op read` when explicitly run with `--bootstrap-token`.
-- Clear the cache with `source scripts/load-token.zsh --clear-cache`. Disable cache for one bootstrap with `--no-cache` or set `OP_AGENT_DISABLE_TOKEN_CACHE=1` for the JS helper.
+- The helper checks `OP_SERVICE_ACCOUNT_TOKEN`, then its cache. If neither is available, it calls `op read` only with `--bootstrap-token` or `OP_AGENT_BOOTSTRAP_TOKEN=1`. Bootstrap can trigger 1Password approval.
+- The loader and helper can choose different cache paths when `OP_AGENT_CACHE_DIR` is set or neither `XDG_RUNTIME_DIR` nor `TMPDIR` is set. Set `OP_SERVICE_ACCOUNT_TOKEN_CACHE` to the same file for both. `source scripts/load-token.zsh --clear-cache` removes the loader's selected file and unsets the current shell's token.
+- `--no-cache` skips cache reads and writes for that loader invocation only. To prevent both tools writing the token, export `OP_AGENT_DISABLE_TOKEN_CACHE=1` for the whole workflow. The JS helper can still read an existing cache; clear the helper's selected file first if it must not be reused.
 - The loader times out after 45 seconds by default. Use `--timeout seconds` or `OP_SERVICE_ACCOUNT_TOKEN_TIMEOUT` if 1Password CLI needs longer.
-- Child processes cannot mutate the parent shell. The helper expects `OP_SERVICE_ACCOUNT_TOKEN` to be set already; explicit `--bootstrap-token` is only for one-off fallback use and can trigger 1Password CLI auth.
-- In non-persistent shells, group related 1Password operations into one compound shell command after sourcing the loader, or expect a new auth prompt for each fresh shell.
+- Without a cache, run related commands in the same shell after sourcing the loader.
 - Do not print the token or ask the user to paste it into chat.
 
 ## Secret References
