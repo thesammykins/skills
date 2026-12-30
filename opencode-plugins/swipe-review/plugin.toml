@@ -1,0 +1,6 @@
+id = "swipe-review"
+name = "Swipe review"
+version = "0.1.0"
+contract = "1.22"
+capabilities = ["embeds", "server-write"]
+description = "Shows a swipe-card UX review deck inside the conversation and sends the choices to the agent"

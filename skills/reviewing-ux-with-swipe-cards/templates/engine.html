@@ -387,7 +387,7 @@ function summary() {
 	}));
 }
 const text = () => ['Swipe review: ' + $('title').textContent, ...votes.map((v) => v.keep ? `- KEEP: ${v.card.title}${tuned(v.card)}` : `- NOPE to "${v.card.title}"${tuned(v.card)}. Instead: ${v.card.nope}${v.note.trim() ? `. Note: ${v.note.trim()}` : ''}`)].join('\n');
-/* deck.mjs review puts this address in the page and waits for the choices. */
+/* A page host that can message the agent defines window.sendToAgent. Otherwise deck.mjs review puts an address in the page and waits for the choices. */
 const reply = document.querySelector('meta[name="sc-reply"]')?.content;
 const viaReview = async (t) => { const r = await fetch(reply, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t }); if (!r.ok) throw new Error(r.status); };
 const viaParent = (t) => new Promise((ok, no) => {
@@ -400,12 +400,12 @@ const viaParent = (t) => new Promise((ok, no) => {
 	parent.postMessage({ jsonrpc: '2.0', id, method: 'ui/message', params: { role: 'user', content: [{ type: 'text', text: t }] } }, '*');
 });
 $('send').onclick = async () => {
-	const t = text(), amp = window.amp; $('send').disabled = true;
+	const t = text(), amp = window.amp, direct = window.sendToAgent || (reply && viaReview); $('send').disabled = true;
 	try {
-		if (reply) { await viaReview(t); sent = true; $('msg').textContent = 'Sent to your agent.'; for (const e of $('sum').querySelectorAll('button, textarea')) e.disabled = true; return; }
+		if (direct) { await direct(t); sent = true; $('msg').textContent = 'Sent to your agent.'; for (const e of $('sum').querySelectorAll('button, textarea')) e.disabled = true; return; }
 		if (amp?.draft) await amp.draft(t); else if (amp?.send) await amp.send(t); else await viaParent(t);
 		$('msg').textContent = 'Added to your message box. Press Send.';
-	} catch { $('msg').textContent = reply ? 'Your agent stopped waiting. Copy this into your chat.' : 'Couldn’t reach your message box. Copy this into your chat.'; $('copy').hidden = false; }
+	} catch { $('msg').textContent = direct ? 'Couldn’t reach your agent. Copy this into your chat.' : 'Couldn’t reach your message box. Copy this into your chat.'; $('copy').hidden = false; }
 	$('send').disabled = false;
 };
 $('copy').onclick = async () => {

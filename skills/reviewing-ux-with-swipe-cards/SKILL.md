@@ -21,6 +21,7 @@ You write only the cards. The bundled engine supplies the stack, swiping, KEEP a
 
 Use the first that fits your tools. Never paste the cards into your reply instead.
 
+- **You have a `swipe_review_show` tool**, from the OpenCode plugin (`tools.rune.swipe_review_show({ path })`). Build the deck inside the project folder, call the tool with its path, and copy the code block it returns into your reply unchanged. The deck appears there. End your turn: Submit sends the choices as the user's next message.
 - **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
 - **You have a browser the user can see inside your app**, such as `tools.browser` in OpenCode Desktop. Run `node <skill>/scripts/deck.mjs review deck.html --open no` as a background command, then open the address it prints in a new tab: `tools.browser.tabs.open({ url })`.
 - **Anything else with a shell.** Run `node <skill>/scripts/deck.mjs review deck.html` as a background command. It opens the user's own browser.

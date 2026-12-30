@@ -70,6 +70,26 @@ skills against that record without using the network: a kept copy is a warning
 naming that command, a missing one fails. `verify --checked-in-only` skips
 external skills, for a freshly staged folder.
 
+## OpenCode Desktop plugin
+
+`opencode-plugins/swipe-review` shows decks from the `reviewing-ux-with-swipe-cards`
+skill inside the OpenCode conversation. Submit sends the choices to the agent.
+It is optional: without it, the skill opens decks in OpenCode's built-in browser.
+
+```bash
+mkdir -p ~/.config/opencode/plugins
+cp -R opencode-plugins/swipe-review ~/.config/opencode/plugins/
+```
+
+Restart OpenCode Desktop and choose Enable. It asks again after each update.
+The plugin requests `embeds` to draw the deck and `server-write` to send your
+choices, which OpenCode describes as "Send actions and mutations to OpenCode
+servers". It sends only when you press Submit.
+
+The plugin was tested with OpenCode Desktop 2.7.0 on Linux. OpenCode's plugin
+API is experimental, so a later version may break it. The mouse wheel does not
+scroll the conversation while the pointer is over a deck.
+
 ## Release artifacts
 
 Each tagged GitHub release contains:
@@ -85,6 +105,8 @@ format directly.
 ## Repository layout
 
 - `skills/<name>/` — canonical packaged skill source.
+- `opencode-plugins/<id>/` — OpenCode Desktop plugins, installed by hand and
+  not part of the release archives.
 - `inventory.toml` — catalog and current provenance status.
 - `external-skills.toml` — reviewed skills installed from upstream with
   `npx skills`.
