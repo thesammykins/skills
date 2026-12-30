@@ -23,10 +23,24 @@ Use the first that fits your tools. Never paste the cards into your reply instea
 
 - **You have a `swipe_review_show` tool**, from the OpenCode plugin (`tools.rune.swipe_review_show({ path })`). Build the deck inside the project folder, call the tool with its path, and copy the code block it returns into your reply unchanged. The deck appears there. End your turn: Submit sends the choices as the user's next message.
 - **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
-- **You have a browser the user can see inside your app**, such as `tools.browser` in OpenCode Desktop. Run `node <skill>/scripts/deck.mjs review deck.html --open no` as a background command, then open the address it prints in a new tab: `tools.browser.tabs.open({ url })`.
+- **You have a browser the user can see inside your app**, such as `tools.browser` in OpenCode Desktop. Run `node <skill>/scripts/deck.mjs review deck.html --open no` as a background command, then open the address it prints in a new tab: `tools.browser.tabs.open({ url })`. In OpenCode Desktop, also offer the plugin, as described below.
 - **Anything else with a shell.** Run `node <skill>/scripts/deck.mjs review deck.html` as a background command. It opens the user's own browser.
 
 `review` exits when the user presses Submit, and its output is the choices. Let the background command tell you it finished; do not press the buttons yourself. If your shell has no background mode, give the command its longest timeout. If it stops before Submit, the deck offers Copy and the user pastes the choices.
+
+### Set up the OpenCode Desktop plugin
+
+The plugin shows decks inside the conversation and sends the choices straight to you. When you are in OpenCode Desktop and have no `swipe_review_show` tool, show the current deck in the browser as above, and ask in the same reply whether to install the plugin for next time. If the user says yes, run:
+
+```bash
+plugins="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}/plugins"
+tmp="$(mktemp -d)"
+git clone --depth 1 https://github.com/thesammykins/skills "$tmp" && mkdir -p "$plugins" && cp -R "$tmp/opencode-plugins/swipe-review" "$plugins/"
+```
+
+Then tell the user to restart OpenCode Desktop and choose Enable. The dialog lists two permissions: `embeds` draws the deck, and `server-write` sends the choices when they press Submit. If the `swipe-review` folder was already there, the plugin is probably waiting for that restart or Enable, or is turned off in Settings › Extensions › Plugins.
+
+### If the deck cannot reach the user
 
 If you work on a different computer from the user and none of these reach them, send them `deck.html`. Copy works there too.
 
