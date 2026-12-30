@@ -1,13 +1,24 @@
 ---
 name: reviewing-ux-with-swipe-cards
-description: Builds a Tinder-style deck of swipe cards that gets the user's keep or nope on each UX decision before production UI is written. Use before building or changing any user-facing UI, or when asked for a UX review, design options, mockups to choose between, or sign-off on a look, layout, animation or interaction. Not for backend work, bug fixes that restore the intended look, or QA of a finished app.
+description: Gets the user's sign-off on a UX change before production UI is written, with a Tinder-style deck of swipe cards or, in Amp, a working inline mock for major changes. Use before building or changing any user-facing UI, or when asked for a UX review, design options, mockups to choose between, or sign-off on a look, layout, animation or interaction. Not for backend work, bug fixes that restore the intended look, or QA of a finished app.
 ---
 
 # Reviewing UX with swipe cards
 
+## Choose a deck or a working mock
+
+If you have Amp's `artifact` tool, choose by what the user needs in order to decide:
+
+- **They need to try it: build a working mock.** This covers a new screen or flow, a redesign, several parts that work together, and any change to how people do something, such as dragging, navigating, filtering, editing, or opening and closing a panel. Read `reference/working-mock.md` and follow it instead of the steps below.
+- **A picture settles it: build a swipe deck.** This covers small changes, such as wording, an icon, a colour, spacing, or where one button sits.
+
+When a change has both, build the mock. Without the `artifact` tool, build a deck.
+
+## Build a deck
+
 You write only the cards. The bundled engine supplies the stack, swiping, KEEP and NOPE stamps, buttons, arrow keys, undo, Nope notes, summary and Submit. Never write or edit those parts: hand-written decks broke when shown.
 
-## Steps
+### Steps
 
 1. List the decisions that change what gets built. Keep the 3 to 6 that matter most and state the rest as assumptions in your reply. Split compound ones: "dim the page" and "block clicks" are two cards. Start with whether to make the change at all, unless the user already decided that. All the Keeps together must describe one design that works: "the page stays clickable" and "clicking outside closes it" cannot both be kept.
 2. Read `templates/cards.html`, then write your own `cards.html` in the same form.
@@ -87,4 +98,4 @@ Live demo: put the working part in an element with `data-live`. Dragging in it n
 - Slider: `<label class="tune">Slide time<input type="range" min="100" max="500" step="20" value="240" data-tune="Slide time" data-unit=" ms"></label>` inside `data-live`. The chosen value goes in the Submit text, so leave numbers out of the title: "Size the illustration to the height you set". Listen for `input` and replay the effect so the change is visible.
 - Anything else: add a `<script>{ … }</script>` after the cards.
 
-Build a full clickable prototype only when the decision needs a walk through a whole flow, and say why.
+Outside Amp, build a full clickable prototype only when the decision needs a walk through a whole flow, and say why.
