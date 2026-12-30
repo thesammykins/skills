@@ -15,7 +15,7 @@ Record these in `SAGA.md`. Criteria you can't actually check are worthless, so f
 
 ## 2. Choose a validation method
 
-Pick the strongest method the task and environment support. Tests are the baseline regardless — prefer to add automated tests for everything that can be tested, even when also using computer use or CLI verification, because tests are repeatable and guard against regressions.
+Pick the strongest method the task, environment and repository instructions allow. Where the repository keeps tests, add or extend one only for behavior that would be costly to break again. Where committed tests are banned, use a throwaway check that fails before the change and passes after it, including in place of method 3.
 
 Priority order:
 
