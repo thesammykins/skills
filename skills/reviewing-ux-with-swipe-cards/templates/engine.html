@@ -1,0 +1,423 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style>
+html, body { overflow-x: clip; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+#sc { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 8px 12px 14px; font: 14px/20px var(--font-sans, system-ui, sans-serif); color: var(--foreground, light-dark(#17171c, #f3f3f6)); color-scheme: light dark; }
+#sc * { box-sizing: border-box; }
+#sc-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
+#sc-count { font-weight: 400; opacity: .6; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sc-slot { position: relative; }
+.sc-card { position: absolute; top: 0; left: 0; overflow: hidden; border-radius: 22px; background: var(--sc-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .28); transform-origin: 0 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
+.sc-card:not(.sc-top) { pointer-events: none; }
+.sc-dim .sc-top { filter: brightness(.45); }
+.sc-card.sc-ease { transition: transform .22s ease-out; }
+.sc-scene { position: absolute; top: 0; left: 50%; translate: -50% 0; overflow: hidden; }
+.sc-scene > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sc-scene img { pointer-events: none; }
+.sc-cap { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; padding: 14px 20px 0; color: #fff; background: linear-gradient(rgb(6 6 20 / .5), rgb(6 6 20 / .72)); z-index: 6; }
+.sc-cap b { display: block; font: 700 21px/26px var(--font-sans, system-ui, sans-serif); text-wrap: balance; }
+.sc-cap span { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; color: #ffc9cf; }
+.sc-stamp { position: absolute; top: 34px; z-index: 8; padding: 2px 16px; border: 6px solid; border-radius: 14px; font: 800 48px/58px var(--font-sans, system-ui, sans-serif); letter-spacing: 2px; background: rgb(255 255 255 / .86); opacity: 0; pointer-events: none; }
+.sc-keep { left: 22px; rotate: -14deg; color: #0faa5b; }
+.sc-nope { right: 22px; rotate: 14deg; color: #f0283f; }
+#sc-hint { position: absolute; left: 50%; translate: -50% 0; z-index: 30; padding: 4px 14px; border-radius: 99px; background: #111116; color: #fff; font-weight: 600; font-size: 13px; white-space: nowrap; pointer-events: none; }
+#sc-btns { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 20px; }
+#sc-btns button { display: grid; place-items: center; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 14px rgb(0 0 0 / .24); cursor: pointer; }
+#sc-btns button:active { scale: .92; }
+#sc-btns #sc-undo { width: 44px; height: 44px; color: #8a6200; }
+#sc button:disabled { opacity: .35; cursor: default; }
+#sc-no { color: #f0283f; } #sc-yes { color: #12b365; }
+#sc-note { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 40; width: min(100%, 400px); padding: 14px; border-radius: 16px; background: var(--background, light-dark(#fff, #1b1b21)); box-shadow: 0 0 0 1px rgb(128 128 128 / .3), 0 16px 44px rgb(0 0 0 / .45); }
+#sc-note label { font-weight: 600; }
+#sc textarea { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgb(128 128 128 / .5); border-radius: 10px; background: transparent; color: inherit; font: inherit; resize: none; }
+.sc-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.sc-row button { padding: 7px 16px; border: 0; border-radius: 99px; background: rgb(128 128 128 / .2); color: inherit; font: 600 14px/20px var(--font-sans, system-ui, sans-serif); cursor: pointer; }
+.sc-row .sc-main { background: #0c8f4d; color: #fff; }
+#sc-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+#sc-list li { display: grid; grid-template-columns: 22px 1fr; }
+#sc-list i { font-style: normal; font-weight: 700; }
+#sc-msg { margin: 10px 0 0; text-align: right; }
+
+/* Classes and attributes for card authors */
+.window { position: absolute; inset: 22px 22px 0; overflow: hidden; border-radius: 12px 12px 0 0; background: #fff; color: #1c1c22; color-scheme: light; box-shadow: 0 14px 40px rgb(0 0 0 / .4); font-size: 13px; line-height: 18px; }
+:where([data-vote], [data-alt]) { position: relative; }
+:where([data-vote]) { z-index: 3; }
+:where([data-alt]) { z-index: 2; }
+[data-vote] { outline: 3px solid #ffd60a; outline-offset: 2px; box-shadow: 0 0 0 2000px rgb(8 10 24 / .5) !important; }
+[data-vote][data-dim="off"] { box-shadow: none !important; }
+[data-alt] { outline: 2px dashed #5b5b69; outline-offset: 2px; }
+.sc-tags { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.sc-tag { position: absolute; padding: 1px 8px; border-radius: 6px; background: #ffd60a; color: #17171c; font: 700 13px/18px var(--font-sans, system-ui, sans-serif); white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.sc-line { position: absolute; height: 2px; margin-top: -1px; background: #ffd60a; transform-origin: 0 50%; }
+.sc-tag.sc-other { background: #e7e7ee; } .sc-line.sc-other { background: #5b5b69; }
+[data-live] { cursor: default; touch-action: none; }
+[data-live].sc-on { outline: 2px solid #4b8dff; outline-offset: -2px; }
+[data-sortable] > * { position: relative; cursor: grab; touch-action: none; }
+[data-sortable][data-handle] > * { cursor: default; }
+[data-sortable] > .sc-lift { z-index: 5; background: #fff; box-shadow: 0 8px 22px rgb(0 0 0 / .3); cursor: grabbing; }
+.tune { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.tune input { flex: 1; min-width: 0; accent-color: #4b6bff; }
+.tune output { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { #sc-btns { margin-top: 18px; } }
+</style>
+<div id="sc">
+<div id="sc-head"><span id="sc-title">{{TITLE}}</span><span id="sc-count"></span></div>
+<div id="sc-deck">
+<div id="sc-slot">
+{{CARDS}}
+<div id="sc-hint">← Nope · Keep →</div>
+<form id="sc-note" hidden>
+<label for="sc-why" id="sc-ask"></label>
+<textarea id="sc-why" rows="2"></textarea>
+<div class="sc-row"><button type="button" id="sc-skip">Skip</button><button class="sc-main">Save</button></div>
+</form>
+</div>
+<div id="sc-btns">
+<button id="sc-no" aria-label="Nope"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+<button id="sc-undo" aria-label="Undo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 010 12h-3"/></svg></button>
+<button id="sc-yes" aria-label="Keep"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21C5 15.4 2 12 2 8.200 2 5.200 4.300 3 7.100 3 9 3 10.900 4 12 5.700 13.100 4 15 3 16.900 3 19.700 3 22 5.200 22 8.200 22 12 19 15.400 12 21z"/></svg></button>
+</div>
+</div>
+<div id="sc-sum" hidden>
+<ul id="sc-list"></ul>
+<div class="sc-row"><button id="sc-undo2">Undo last</button><button id="sc-copy" hidden>Copy</button><button class="sc-main" id="sc-send">Submit</button></div>
+<p id="sc-msg" role="status"></p>
+</div>
+</div>
+<script id="sc-place">
+/* Places the data-vote and data-alt labels in clear space, joined by a line when they cannot sit beside their element. Coordinates are scene pixels. The clip recorder uses this block too. */
+const swipeTags = {
+	rel(scene) {
+		const S = scene.getBoundingClientRect(), s = S.width / scene.offsetWidth;
+		return (r) => ({ l: (r.left - S.left) / s, t: (r.top - S.top) / s, r: (r.right - S.left) / s, b: (r.bottom - S.top) / s });
+	},
+	/* The part of a rect that overflow leaves visible, or null. */
+	clip(scene, rel, r, from) {
+		const o = rel(r);
+		for (let e = from; e; e = e.parentElement) {
+			if (e === scene || getComputedStyle(e).overflowX !== 'visible') {
+				const c = rel(e.getBoundingClientRect());
+				o.l = Math.max(o.l, c.l); o.t = Math.max(o.t, c.t); o.r = Math.min(o.r, c.r); o.b = Math.min(o.b, c.b);
+			}
+			if (e === scene) break;
+		}
+		return o.r - o.l > 1 && o.b - o.t > 1 ? o : null;
+	},
+	/* Text, icons and controls a label must not cover. */
+	busy(scene) {
+		const rel = this.rel(scene), out = [], range = document.createRange(), walk = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
+		/* Only something opaque hides what is under it. */
+		const hidden = (x, y, el) => {
+			for (const e of document.elementsFromPoint(x, y)) {
+				if (e.contains(el) || el.contains(e) || !scene.contains(e)) return false;
+				const bg = getComputedStyle(e);
+				if (/^rgb\(/.test(bg.backgroundColor) && e.checkVisibility({ opacityProperty: true }) && +bg.opacity === 1) return true;
+			}
+			return false;
+		};
+		const add = (r, el) => {
+			if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+			const spots = [.05, .35, .65, .95].flatMap((x) => [.2, .8].map((y) => [r.left + r.width * x, r.top + r.height * y]));
+			if (spots.every(([x, y]) => hidden(x, y, el))) return;
+			const c = this.clip(scene, rel, r, el); if (c) out.push(c);
+		};
+		while (walk.nextNode()) {
+			const n = walk.currentNode, el = n.parentElement;
+			if (!n.data.trim() || el.closest('.sc-tags, style, script')) continue;
+			range.selectNodeContents(n); for (const r of range.getClientRects()) add(r, el);
+		}
+		for (const e of scene.querySelectorAll('*')) {
+			if (e.closest('.sc-tags') || e.parentElement.closest('svg')) continue;
+			const b = e.getBoundingClientRect(), css = getComputedStyle(e);
+			const drawn = !e.childElementCount && b.width < 240 && b.width > 4 && (css.borderTopWidth !== '0px' || !/^rgba.*, 0\)$/.test(css.backgroundColor) || css.backgroundImage !== 'none');
+			if (b.height < 60 && b.height > 4 && (drawn || e.matches('button, input, img, svg'))) add(b, e);
+		}
+		return out;
+	},
+	marks(scene) {
+		const rel = this.rel(scene);
+		return [...scene.querySelectorAll('[data-vote], [data-alt]')].map((e) => ({ vote: 'vote' in e.dataset, name: e.dataset.vote ?? e.dataset.alt, at: e.checkVisibility() ? this.clip(scene, rel, e.getBoundingClientRect(), e.parentElement) : null })).sort((a, b) => b.vote - a.vote);
+	},
+	place(scene, busy = this.busy(scene), marks = this.marks(scene)) {
+		scene.querySelector('.sc-tags')?.remove();
+		const layer = scene.appendChild(document.createElement('div')), W = scene.offsetWidth, H = scene.offsetHeight, tags = [];
+		layer.className = 'sc-tags';
+		const over = (p, q) => Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) * Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
+		const gap = (p, q) => Math.hypot(Math.max(0, q.l - p.r, p.l - q.r), Math.max(0, q.t - p.b, p.t - q.b));
+		const near = (a1, a2, b1, b2) => a2 < b1 ? [a2, b1] : b2 < a1 ? [a1, b2] : Array(2).fill((Math.max(a1, b1) + Math.min(a2, b2)) / 2);
+		const line = (p, q) => { const x = near(p.l, p.r, q.l, q.r), y = near(p.t, p.b, q.t, q.b); return [x[0], y[0], x[1], y[1]]; };
+		const crosses = ([x1, y1, x2, y2], q) => { for (let i = 1; i < 12; i++) { const x = x1 + (x2 - x1) * i / 12, y = y1 + (y2 - y1) * i / 12; if (x > q.l && x < q.r && y > q.t && y < q.b) return true; } return false; };
+		for (const m of marks) {
+			if (!m.at) continue;
+			const el = layer.appendChild(document.createElement('div')), others = marks.filter((o) => o !== m && o.at);
+			el.className = 'sc-tag' + (m.vote ? '' : ' sc-other'); el.textContent = m.name;
+			const w = el.offsetWidth, h = el.offsetHeight; let best;
+			for (let y = 1; y <= H - h - 1; y += 2) for (let x = 2; x <= W - w - 2; x += 3) {
+				const at = { l: x, t: y, r: x + w, b: y + h }, far = gap(at, m.at), inside = over(at, m.at) > 0;
+				const astray = Math.max(0, Math.min(w, m.at.r - m.at.l) - Math.max(0, Math.min(at.r, m.at.r) - Math.max(at.l, m.at.l))) / w;
+				let cost = far + astray * 40 + Math.abs(x - m.at.l) * .05 + (inside ? 14 : far < 5 ? 15 : at.b <= m.at.t ? 0 : at.t >= m.at.b ? 3 : 6);
+				if (best && cost >= best.cost) continue;
+				for (const o of others) cost += (over(at, o.at) ? 60 : 0) + (gap(at, o.at) < far ? 25 : 0);
+				for (const q of tags) cost += over(at, q) * 50 + (gap(at, q) < 24 ? 20 : 0);
+				const pad = { l: x - 1, t: y - 1, r: at.r + 1, b: at.b + 1 }, roomy = { l: x - 4, t: y - 4, r: at.r + 4, b: at.b + 4 };
+				for (const q of busy) cost += over(pad, q) * 50 + (over(roomy, q) ? 3 : 0);
+				if (best && cost >= best.cost) continue;
+				if (far > 14) { const ln = line(at, m.at); for (const q of busy) if (crosses(ln, q)) cost += 40; }
+				if (!best || cost < best.cost) best = { cost, at, far };
+			}
+			if (!best) { el.remove(); continue; }
+			tags.push(best.at); el.style.left = best.at.l + 'px'; el.style.top = best.at.t + 'px';
+			if (best.far > 14) {
+				const [x1, y1, x2, y2] = line(best.at, m.at), l = layer.insertBefore(document.createElement('div'), layer.firstChild);
+				l.className = 'sc-line' + (m.vote ? '' : ' sc-other');
+				l.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(x2 - x1, y2 - y1)}px;transform:rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)`;
+			}
+		}
+	},
+};
+</script>
+<script>
+{
+const $ = (id) => document.getElementById('sc-' + id);
+const slot = $('slot'), root = $('deck'), note = $('note'), why = $('why');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BGS = [['#ff7a59', '#c2318b', '#3a1c8f'], ['#2fd0c0', '#1b6fd6', '#1d2077'], ['#ffb03a', '#ee4d5f', '#6a1b7d'], ['#7be08a', '#138f8a', '#123a7a'], ['#b38bff', '#5b45e0', '#1a1f6b'], ['#ff93b8', '#d2386c', '#46135f']];
+const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+
+const cards = [...slot.querySelectorAll('section[data-title]')].map((el, i) => {
+	const [w, h] = (el.dataset.size || '400x500').split('x').map(Number);
+	const [a, b, c] = BGS[i % BGS.length];
+	const scene = make('div', 'sc-scene');
+	scene.style.cssText = `width:${w}px;height:${h - 112}px`;
+	scene.append(...el.childNodes);
+	const cap = make('div', 'sc-cap');
+	cap.append(make('b', '', el.dataset.title), make('span', '', 'Nope: ' + el.dataset.nope));
+	el.classList.add('sc-card');
+	el.style.setProperty('--sc-bg', `radial-gradient(90% 70% at 12% 0%, ${a}, transparent), radial-gradient(90% 80% at 100% 30%, ${b}, transparent), ${c}`);
+	el.append(scene, cap, make('div', 'sc-stamp sc-keep', 'KEEP'), make('div', 'sc-stamp sc-nope', 'NOPE'));
+	return { el, scene, w, h, id: el.id, title: el.dataset.title, nope: el.dataset.nope, live: !!el.querySelector('[data-live]') };
+});
+const votes = [];
+let noting = null, live = null, drag = null, sent = false;
+
+/* Every card gets a vote, whatever the earlier answers were. */
+const queue = () => cards.filter((c) => !votes.some((v) => v.card === c));
+const fit = (c) => Math.min(1, slot.clientWidth / c.w);
+const pose = (c, k, dx = 0, dy = 0, turn = 0, depth = 0) => {
+	const s = k * (1 - depth * .045);
+	const w = c.el.offsetWidth, x = (slot.clientWidth - w * s) / 2;
+	const y = depth * 9 + c.el.offsetHeight * (k - s);
+	c.el.style.transform = `translate(${x + dx}px, ${y + dy}px) scale(${s}) rotate(${turn}deg)`;
+};
+const stamp = (c, dx) => {
+	c.el.querySelector('.sc-keep').style.opacity = Math.max(0, Math.min(1, dx / 90));
+	c.el.querySelector('.sc-nope').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+};
+
+/* Runs again whenever the frame changes size, so a frame that is hidden at load lays out when it appears. */
+function draw() {
+	const q = queue(), top = q[0];
+	const done = !top && !noting;
+	root.hidden = done; $('sum').hidden = !done;
+	$('undo').disabled = !votes.length;
+	$('count').textContent = done ? '' : `${votes.length + (noting ? 0 : 1)} of ${cards.length}`;
+	$('hint').hidden = votes.length > 0;
+	if (done) return summary();
+	$('no').disabled = $('yes').disabled = !!noting;
+	note.hidden = !noting; slot.classList.toggle('sc-dim', !!noting);
+	if (!slot.clientWidth) return;
+	const k = top ? fit(top) : 1;
+	if (top) { slot.style.height = top.h * k + 18 + 'px'; $('hint').style.top = top.h * k - 13 + 'px'; }
+	for (const c of cards) {
+		const d = q.indexOf(c);
+		c.el.classList.toggle('sc-top', d === 0);
+		c.el.inert = d !== 0 || !!noting;
+		if (d < 0 || d > 2) { if (!c.flying) c.el.style.visibility = 'hidden'; continue; }
+		c.el.style.visibility = ''; c.el.style.zIndex = 10 - d;
+		c.el.style.width = top.w + 'px'; c.el.style.height = top.h + 'px';
+		stamp(c, 0); pose(c, k, 0, 0, 0, d);
+	}
+	if (top && !top.live && !top.placed) { swipeTags.place(top.scene); top.placed = true; }
+}
+/* A live demo can move things, so its labels hide while anything moves and are placed again once it settles. */
+let still = 0;
+function watch() {
+	requestAnimationFrame(watch);
+	const c = queue()[0];
+	if (!c?.live || drag || noting || !slot.clientWidth || c.el.getAnimations().length) return;
+	const now = JSON.stringify([swipeTags.busy(c.scene), swipeTags.marks(c.scene)], (k, v) => typeof v === 'number' ? Math.round(v) : v);
+	const layer = c.scene.querySelector('.sc-tags');
+	if (now !== c.seen) { c.seen = now; still = 0; if (layer) layer.style.opacity = 0; }
+	else if (++still === 3) swipeTags.place(c.scene);
+}
+function vote(keep) {
+	const c = queue()[0];
+	if (!c || noting) return;
+	setLive(null);
+	const v = { card: c, keep, note: '' };
+	votes.push(v);
+	c.flying = true;
+	stamp(c, keep ? 90 : -90);
+	c.el.classList.remove('sc-ease');
+	c.el.style.zIndex = 20;
+	const from = c.el.style.transform;
+	pose(c, fit(c), (keep ? 1 : -1) * (slot.clientWidth + 80), 30, keep ? 18 : -18);
+	const fly = c.el.animate([{ transform: from }, { transform: c.el.style.transform }], { duration: calm ? 0 : 260, easing: 'ease-in' });
+	fly.onfinish = () => { c.flying = false; if (votes.includes(v)) c.el.style.visibility = 'hidden'; };
+	if (!keep) { noting = v; why.value = ''; $('ask').textContent = `What didn’t you like about “${c.title}”?`; }
+	draw();
+	if (!keep) why.focus({ preventScroll: true });
+}
+function closeNote(save) {
+	if (!noting) return;
+	noting.note = save ? why.value.trim() : '';
+	noting = null; why.blur(); draw();
+}
+function undo() {
+	if (!votes.length || sent) return;
+	noting = null;
+	const c = votes.pop().card;
+	c.el.getAnimations().forEach((a) => a.cancel());
+	c.flying = false; $('msg').textContent = ''; $('copy').hidden = true;
+	setLive(null); draw();
+}
+
+/* Swipe. Anything inside data-live belongs to the demo. */
+const INSIDE = '[data-live], button, a, input, textarea, select';
+slot.addEventListener('pointerdown', (e) => {
+	const c = queue()[0];
+	if (e.button || noting || !c || !c.el.contains(e.target) || e.target.closest(INSIDE)) return;
+	drag = { c, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0 };
+	c.el.classList.remove('sc-ease');
+	slot.setPointerCapture(e.pointerId);
+});
+slot.addEventListener('pointermove', (e) => {
+	if (!drag || e.pointerId !== drag.id) return;
+	drag.dx = e.clientX - drag.x;
+	pose(drag.c, fit(drag.c), drag.dx, (e.clientY - drag.y) * .3, drag.dx / 20);
+	stamp(drag.c, drag.dx);
+});
+const drop = (e) => {
+	if (!drag || e.pointerId !== drag.id) return;
+	const { c, dx, t } = drag; drag = null;
+	if (e.type === 'pointerup' && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && Math.abs(dx) / (e.timeStamp - t) > .5))) return vote(dx > 0);
+	c.el.classList.add('sc-ease'); draw();
+};
+slot.addEventListener('pointerup', drop);
+slot.addEventListener('pointercancel', drop);
+
+/* A demo keeps the keyboard from the first touch until a press outside it. */
+function setLive(el) {
+	if (live === el) return;
+	live?.classList.remove('sc-on');
+	if (!el && live?.contains(document.activeElement)) document.activeElement.blur();
+	live = el; live?.classList.add('sc-on');
+}
+document.addEventListener('pointerdown', (e) => setLive(e.target.closest('[data-live]')), true);
+document.addEventListener('focusin', (e) => setLive(e.target.closest('[data-live]')));
+addEventListener('keydown', (e) => {
+	if (e.target === why) {
+		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); }
+		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); closeNote(true); }
+		return;
+	}
+	if (noting && e.key === 'Escape') return closeNote(false);
+	if (live || noting || e.altKey || e.target.closest?.('textarea, input')) return;
+	const z = e.key.toLowerCase() === 'z';
+	if ((e.ctrlKey || e.metaKey) && !z) return;
+	if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) vote(e.key === 'ArrowRight'); }
+	else if (z || e.key === 'Backspace') { e.preventDefault(); undo(); }
+});
+$('no').onclick = () => vote(false); $('yes').onclick = () => vote(true);
+$('undo').onclick = $('undo2').onclick = undo;
+$('skip').onclick = () => closeNote(false);
+note.onsubmit = (e) => { e.preventDefault(); closeNote(true); };
+note.addEventListener('click', (e) => { if (e.target.closest('.sc-main')) { e.preventDefault(); closeNote(true); } });
+
+/* data-tune sliders and data-sortable lists */
+for (const input of slot.querySelectorAll('input[data-tune]')) {
+	const out = make('output', '');
+	const show = () => { out.textContent = input.value + (input.dataset.unit || ''); };
+	input.after(out); input.addEventListener('input', show); show();
+}
+for (const list of slot.querySelectorAll('[data-sortable]')) list.addEventListener('pointerdown', (e) => {
+	const item = [...list.children].find((x) => x.contains(e.target));
+	if (e.button || !item || (list.dataset.handle && !e.target.closest(list.dataset.handle))) return;
+	e.preventDefault(); list.setPointerCapture(e.pointerId);
+	const r0 = item.getBoundingClientRect(), s = r0.height / item.offsetHeight, grab = e.clientY - r0.top;
+	const top = (x) => x.getBoundingClientRect().top;
+	const swap = (sib, move) => {
+		const was = top(sib); move();
+		if (!calm) sib.animate([{ transform: `translateY(${(was - top(sib)) / s}px)` }, { transform: 'none' }], 150);
+	};
+	item.classList.add('sc-lift');
+	const move = (ev) => {
+		const want = ev.clientY - grab;
+		item.style.transform = '';
+		for (let i = 0; i < list.children.length; i++) {
+			const n = item.nextElementSibling, p = item.previousElementSibling, off = want - top(item);
+			if (n && off > n.offsetHeight * s / 2) swap(n, () => n.after(item));
+			else if (p && -off > p.offsetHeight * s / 2) swap(p, () => p.before(item));
+			else break;
+		}
+		item.style.transform = `translateY(${(want - top(item)) / s}px)`;
+	};
+	const end = () => {
+		item.classList.remove('sc-lift'); item.style.transform = '';
+		list.removeEventListener('pointermove', move); list.removeEventListener('pointerup', end); list.removeEventListener('pointercancel', end);
+	};
+	list.addEventListener('pointermove', move); list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
+});
+
+/* Summary and Submit */
+const tuned = (c) => [...c.el.querySelectorAll('input[data-tune]')].map((i) => ` (${i.dataset.tune}: ${i.value}${i.dataset.unit || ''})`).join('');
+function summary() {
+	$('list').replaceChildren(...votes.map((v) => {
+		const li = make('li', ''), mark = make('i', '', v.keep ? '♥' : '✕'), body = make('div', '', (v.keep ? v.card.title : v.card.nope) + tuned(v.card));
+		mark.style.color = v.keep ? '#12b365' : '#f0283f';
+		if (!v.keep) {
+			const t = make('textarea', ''); t.rows = 1; t.value = v.note; t.placeholder = 'What didn’t you like?'; t.setAttribute('aria-label', 'Note on: ' + v.card.title);
+			t.oninput = () => { v.note = t.value; };
+			body.append(t);
+		}
+		li.append(mark, body); return li;
+	}));
+}
+const text = () => ['Swipe review: ' + $('title').textContent, ...votes.map((v) => v.keep ? `- KEEP: ${v.card.title}${tuned(v.card)}` : `- NOPE to "${v.card.title}"${tuned(v.card)}. Instead: ${v.card.nope}${v.note.trim() ? `. Note: ${v.note.trim()}` : ''}`)].join('\n');
+/* deck.mjs review puts this address in the page and waits for the choices. */
+const reply = document.querySelector('meta[name="sc-reply"]')?.content;
+const viaReview = async (t) => { const r = await fetch(reply, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t }); if (!r.ok) throw new Error(r.status); };
+const viaParent = (t) => new Promise((ok, no) => {
+	if (parent === window) return no();
+	const id = 'swipe-' + Math.random().toString(36).slice(2);
+	const on = (e) => { if (e.source === parent && e.data?.id === id && !e.data.method) end(e.data.error || e.data.result?.isError ? no : ok); };
+	const end = (f) => { removeEventListener('message', on); clearTimeout(timer); f(); };
+	const timer = setTimeout(() => end(no), 3000);
+	addEventListener('message', on);
+	parent.postMessage({ jsonrpc: '2.0', id, method: 'ui/message', params: { role: 'user', content: [{ type: 'text', text: t }] } }, '*');
+});
+$('send').onclick = async () => {
+	const t = text(), amp = window.amp; $('send').disabled = true;
+	try {
+		if (reply) { await viaReview(t); sent = true; $('msg').textContent = 'Sent to your agent.'; for (const e of $('sum').querySelectorAll('button, textarea')) e.disabled = true; return; }
+		if (amp?.draft) await amp.draft(t); else if (amp?.send) await amp.send(t); else await viaParent(t);
+		$('msg').textContent = 'Added to your message box. Press Send.';
+	} catch { $('msg').textContent = reply ? 'Your agent stopped waiting. Copy this into your chat.' : 'Couldn’t reach your message box. Copy this into your chat.'; $('copy').hidden = false; }
+	$('send').disabled = false;
+};
+$('copy').onclick = async () => {
+	const t = text(); let ok = true;
+	try { await navigator.clipboard.writeText(t); } catch {
+		const a = make('textarea', ''); a.value = t; $('sum').append(a); a.select(); ok = document.execCommand('copy'); if (ok) a.remove();
+	}
+	$('msg').textContent = ok ? 'Copied.' : 'Select the text and copy it.';
+};
+new ResizeObserver(draw).observe($('head'));
+draw(); watch();
+addEventListener('load', () => { for (const c of cards) c.placed = false; draw(); });
+}
+</script>
+{{SCRIPTS}}

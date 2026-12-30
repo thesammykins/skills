@@ -1,0 +1,37 @@
+<title>Task list reorder</title>
+<style>
+.bar { padding: 12px 16px; font-weight: 700; font-size: 15px; }
+.rows { border-top: 1px solid #ececf1; }
+.row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; background: #fff; border-bottom: 1px solid #ececf1; }
+.row span { flex: 1; }
+.grip { color: #8a8a99; font-size: 18px; cursor: grab; }
+.arrows { letter-spacing: 6px; color: #55556a; }
+</style>
+
+<!-- A still. data-vote marks what is being voted on; data-alt marks what it replaces. -->
+<section id="drag" data-title="Replace the arrows with a drag grip" data-nope="keep the ↑ ↓ buttons">
+	<div class="window">
+		<div class="bar">Today</div>
+		<div class="rows">
+			<div class="row"><b class="grip">⠿</b><span>Review Q3 budget</span></div>
+			<div class="row"><b class="grip" data-vote="New grip">⠿</b><span>Draft launch note</span><em class="arrows" data-alt="Today">↑↓</em></div>
+			<div class="row"><b class="grip">⠿</b><span>Book dentist</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Reply to Priya</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Renew domain</span></div>
+		</div>
+	</div>
+</section>
+
+<!-- A live demo. It needs data-live, and works with no script. -->
+<section id="grab" data-title="Only the grip starts a drag" data-nope="drag anywhere on the row">
+	<div class="window">
+		<div class="bar">Drag a row by its grip</div>
+		<div class="rows" data-live data-sortable data-handle=".grip">
+			<div class="row"><b class="grip" data-vote="Grip" data-dim="off">⠿</b><span>Review Q3 budget</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Draft launch note</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Book dentist</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Reply to Priya</span></div>
+			<div class="row"><b class="grip">⠿</b><span>Renew domain</span></div>
+		</div>
+	</div>
+</section>

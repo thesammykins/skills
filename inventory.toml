@@ -313,6 +313,16 @@ license_status = "unresolved"
 path = "skills/recurring-operational-monitor"
 
 [[skill]]
+directory = "reviewing-ux-with-swipe-cards"
+install_name = "reviewing-ux-with-swipe-cards"
+category = "agent-development"
+source_type = "local"
+provenance = "verified-local"
+customization_status = "local"
+license_status = "unresolved"
+path = "skills/reviewing-ux-with-swipe-cards"
+
+[[skill]]
 directory = "saga"
 install_name = "saga"
 category = "agent-development"
