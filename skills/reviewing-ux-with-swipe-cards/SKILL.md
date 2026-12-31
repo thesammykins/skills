@@ -16,24 +16,24 @@ When a change mixes discrete decisions with local interactions, stay in a swipe 
 
 ## Build a deck
 
-You write only the cards. The bundled engine supplies the stack, swiping, KEEP and NOPE stamps, buttons, arrow keys, undo, Nope notes, summary and Submit. Never write or edit those parts: hand-written decks broke when shown.
+You write only the cards. The bundled engine supplies the quiet Amp-native chrome (Stack, Split, and Grid layouts), swiping, KEEP and NOPE stamps, Nope variant pills and "Needs rethink", in-card variant switching, arrow and number keys, undo, haptics, summary, and Submit. Never write or edit those parts: hand-written decks broke when shown.
 
 ### Steps
 
-1. List the decisions that change what gets built. Keep the 3 to 6 that matter most and state the rest as assumptions in your reply. Split compound ones: "dim the page" and "block clicks" are two cards. Start with whether to make the change at all, unless the user already decided that. All the Keeps together must describe one design that works: "the page stays clickable" and "clicking outside closes it" cannot both be kept.
+1. List the decisions that change what gets built. Keep the 3 to 6 that matter most for an inline visual (up to 12 with `--mode page`) and state the rest as assumptions in your reply. Split compound ones: "dim the page" and "block clicks" are two cards. Start with whether to make the change at all, unless the user already decided that. All the Keeps together must describe one design that works: "the page stays clickable" and "clicking outside closes it" cannot both be kept.
 2. Read `templates/cards.html`, then write your own `cards.html` in the same form.
-3. Run `node <skill>/scripts/deck.mjs build cards.html deck.html`. It inlines media, checks every card, and saves screenshots. Fix each ✗ and run it again.
+3. Run `node <skill>/scripts/deck.mjs build cards.html deck.html` (add `--mode page` for complex visualisations, wide fluid stages, or 7–12 card queues; optionally `--layout stack|split|grid`). It inlines media, checks every card, and saves screenshots. Fix each ✗ and run it again.
 4. Look at every screenshot. Can someone who has not read your code tell what they are voting on in two seconds? Fix the card if not.
 5. Show the deck, using "Show it and get the choices" below.
 6. Say in your reply what you assumed, and that no production UI gets built until the choices come back. Then wait for them.
-7. When the choices arrive, build the kept cards faithfully and act on the Nope notes. A Keep on a detail of a noped change is a preference if that change comes back, not approval to build it. Ask only about what a swipe could not settle.
+7. When the choices arrive, build the kept cards faithfully (honouring any `[variant: ...]` and tuned slider values), apply any chosen Nope alternative, and leave `RETHINK` items unbuilt until you propose a new option. A Keep on a detail of a noped change is a preference if that change comes back, not approval to build it. Ask only about what a swipe could not settle.
 
 ## Show it and get the choices
 
 Use the first that fits your tools. Never paste the cards into your reply instead.
 
 - **You have a `swipe_review_show` tool**, from the OpenCode plugin (`tools.rune.swipe_review_show({ path })`). Build the deck inside the project folder, call the tool with its path, and copy the code block it returns into your reply unchanged. The deck appears there. End your turn: Submit sends the choices as the user's next message.
-- **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
+- **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` (or `kind: "pages"` when built with `--mode page`) and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
 - **You have a browser the user can see inside your app**, such as `tools.browser` in OpenCode Desktop. Run `node <skill>/scripts/deck.mjs review deck.html --open no` as a background command, then open the address it prints in a new tab: `tools.browser.tabs.open({ url })`. In OpenCode Desktop, also offer the plugin, as described below.
 - **Anything else with a shell.** Run `node <skill>/scripts/deck.mjs review deck.html` as a background command. It opens the user's own browser.
 
@@ -60,26 +60,28 @@ If you work on a different computer from the user and none of these reach them, 
 ```html
 <section id="corner" data-size="400x500"
 	data-title="Open Settings in the bottom-right corner"
-	data-nope="open it in the bottom-left corner">
+	data-nope="open it in the bottom-left corner"
+	data-alts="open it in the bottom-left corner | keep the centred modal">
 	<div class="window">…the app, drawn or as an <img>…</div>
 </section>
 ```
 
-- `data-title` says what gets built on Keep, as a statement. `data-nope` says what gets built instead. "Fill the width on phones" with "keep the centred dialog" is clear. "On phones, keep the centred dialog?" is not, because Keep meant the other option.
+- `data-title` says what gets built on Keep, as a statement. `data-nope` says the default fallback on Nope. "Fill the width on phones" with "keep the centred dialog" is clear. "On phones, keep the centred dialog?" is not, because Keep meant the other option.
+- Optional `data-alts="opt A | opt B | opt C"` supplies named fallback pills in the Nope sheet (pressing Nope also always offers **Needs rethink**, which emits `- RETHINK` so rejecting a card never forces the fallback).
+- For 2–4 visual variants on one card (such as icon styles, palettes, or architecture diagrams), add sibling `<div data-variant="Label">` panels inside the card. The engine adds a variant switcher (`1`–`4` keys) and appends `[variant: Label]` to Keep.
 - Keep is always your recommendation. For A versus B, make A the title and B the nope.
-- `data-size` is width x height, up to 720x540. Pick the shape that suits the picture: tall for one panel or a phone, wide for a full desktop page. Text on a wide card shrinks on phones.
-- The bottom 112px holds the title, so a 400x500 card has a 400x388 scene.
+- `data-size` is `fluid` (recommended for responsive cards, charts, diagrams, or diff proofs, since it reflows via CSS container queries instead of shrinking text on phones) or `WxH` (up to `720x540` in `visual` mode, `960x680` in `page` mode; `112px` of the declared height is reserved for chrome, so `400x500` gives a `400x388` scene). The caption sits cleanly below the scene (or in the side rail in Split view) rather than covering the scene.
 - The user votes on every card, even after a Nope, so each one must make sense without the others.
 
 ## Draw the scene
 
 - Give each card `creating-artifacts`-grade visual clarity: quiet, crisp layout, real copy from the app, one clear focus per scene, and legible type and contrast at 360px. Use the app's own colours and proportions from its code, with explicit CSS fallbacks for any Amp tokens so decks render cleanly outside Amp too.
 - Show the real app when you can run it: screenshot it and use the image. Otherwise draw it in HTML or inline SVG with believable content, in the app's own colours. Use `painter`, if you have it, for illustrations and icons.
-- Every card gets a colourful backdrop. `class="window"` floats an app window on it. Fill the window; do not leave most of it blank. An `<img>` placed directly in the section fills the scene edge to edge.
+- Every card sits on a quiet neutral frame (`--sc-surface` with a hairline border). Use `class="window"` to float a mocked app window, `class="stage"` for fluid diagrams, charts, or proof comparisons, or an `<img>` directly in the section to fill edge to edge. Fill the scene; do not leave most of it blank.
 - Crop in until the part being voted on is large. A whole page at thumbnail size cannot be judged.
-- Put `data-vote="Short label"` on the element being voted on. It gets a yellow outline and label, and the rest dims. Add `data-dim="off"` when dimming would mislead, such as a vote about the page background, or on a live demo.
+- Put `data-vote="Short label"` on the element being voted on. It gets an amber outline and label, and the rest dims softly. Add `data-dim="off"` when dimming would mislead, such as a vote about the page background, a chart/diagram, or a live demo.
 - Show the Nope too, marked `data-alt="Short label"`: a dashed outline where it would sit, or a second panel beside or below. Every still needs one. Without it, "compact" and "centred" have nothing to be judged against.
-- Use one `data-vote` per card. The engine puts each label in clear space and draws a line to it when needed. Leave an empty 24px strip near each marked element: the build fails if a label covers text.
+- Use one `data-vote` per card (or one per `data-variant` panel). The engine puts each label in clear space and draws a line to it when needed. Leave an empty 24px strip near each marked element: the build fails if a label covers text.
 - Write normal CSS layout. Do not measure elements when the page loads: the app showing the deck can load it while it is hidden, and every measurement is then 0.
 
 ## Choose still, clip or live demo

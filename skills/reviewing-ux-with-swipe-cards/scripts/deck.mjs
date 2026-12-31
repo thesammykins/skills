@@ -8,9 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 const HELP = `Usage:
-  deck.mjs build <cards.html> <deck.html>
+  deck.mjs build <cards.html> <deck.html> [--mode visual|page] [--layout auto|stack|split|grid]
       Inline media, add the deck engine, check every card in Chrome, and save
       one screenshot per card to <deck>-shots/. Exits 1 and lists each problem.
+      Use --mode page for complex visualisations, diffs, or >6 cards (for Amp kind: "pages").
   deck.mjs review <deck.html> [--open no] [--port 0]
       Serve the deck on this computer, open it in the default browser, and wait
       for Submit. Then print the choices, save them to <deck>-choices.txt, and
@@ -69,8 +70,12 @@ const inline = (html, dir) => html.replace(/(src=["']|url\(["']?)(?!data:|#|http
 	return `${pre}data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 });
 
-function assemble(src) {
+function assemble(src, opt = {}) {
 	const raw = fs.readFileSync(src, 'utf8'), problems = [];
+	if (opt.mode && !['visual', 'page'].includes(opt.mode)) fail(`Invalid --mode "${opt.mode}".\n\n${HELP}`);
+	if (opt.layout && !['auto', 'stack', 'split', 'grid'].includes(opt.layout)) fail(`Invalid --layout "${opt.layout}".\n\n${HELP}`);
+	const mode = opt.mode || 'visual';
+	const layout = opt.layout || 'auto';
 	const title = raw.match(/<title>([^<]+)<\/title>/)?.[1].trim();
 	if (!title) problems.push('Add a <title>: the short deck name.');
 	const scripts = [];
@@ -79,19 +84,29 @@ function assemble(src) {
 	const attr = (tag, name) => tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find((v) => v !== undefined)?.trim();
 	const ids = tags.map((t) => attr(t, 'id'));
 	if (!tags.length) problems.push('No cards. Each card is <section id data-title data-nope>.');
-	if (tags.length > 6) problems.push(`${tags.length} cards. Cut to 6 or fewer: keep the decisions the user would be annoyed to find made without them, and list the rest as assumptions in your reply.`);
+	const maxCards = mode === 'page' ? 12 : 6;
+	if (tags.length > maxCards) problems.push(`${tags.length} cards. Cut to ${maxCards} or fewer${mode === 'visual' ? ' (or build with --mode page for a larger decision queue)' : ''}: keep the decisions that matter most, and list the rest as assumptions in your reply.`);
 	tags.forEach((t, i) => {
 		const name = `Card ${i + 1}`, head = attr(t, 'data-title'), nope = attr(t, 'data-nope');
-		const [w, h] = (attr(t, 'data-size') || '400x500').split('x').map(Number);
+		const rawSize = (attr(t, 'data-size') || '400x500').toLowerCase();
 		if (!ids[i]) problems.push(`${name}: add an id.`);
 		if (!head) problems.push(`${name}: add data-title, what gets built on Keep.`);
 		else if (/\?|\bor\b|\bvs\b/i.test(head) || /^(which|what|where|how|should|does|is|do)\b/i.test(head)) problems.push(`${name}: "${head}" is a question. Write what gets built on Keep, such as "Fill the width on phones".`);
 		if (!nope) problems.push(`${name}: add data-nope, what gets built instead.`);
-		if (!(w >= 300 && w <= 720 && h >= 320 && h <= 540)) problems.push(`${name}: data-size must be 300-720 wide and 320-540 tall.`);
+		if (rawSize !== 'fluid') {
+			const [w, h] = rawSize.split('x').map(Number);
+			const maxW = mode === 'page' ? 960 : 720, maxH = mode === 'page' ? 680 : 540;
+			if (!(w >= 300 && w <= maxW && h >= 320 && h <= maxH)) problems.push(`${name}: data-size must be "fluid" or 300-${maxW} wide and 320-${maxH} tall.`);
+		}
 	});
 	if (/\d(d|s|l)?vh\b/.test(raw)) problems.push('Remove vh units. The thread frame has no fixed height, so they collapse.');
-	const html = fs.readFileSync(ENGINE, 'utf8').replaceAll('{{TITLE}}', () => title || '').replace('{{CARDS}}', () => cards).replace('{{SCRIPTS}}', () => scripts.join('\n'));
-	return { html: inline(html, path.dirname(path.resolve(src))), problems, count: tags.length };
+	const meta = `<meta name="sc-mode" content="${mode}"><meta name="sc-layout" content="${layout}">`;
+	const html = fs.readFileSync(ENGINE, 'utf8')
+		.replaceAll('{{TITLE}}', () => title || '')
+		.replace('{{META}}', () => meta)
+		.replace('{{CARDS}}', () => cards)
+		.replace('{{SCRIPTS}}', () => scripts.join('\n'));
+	return { html: inline(html, path.dirname(path.resolve(src))), problems, count: tags.length, mode, layout };
 }
 
 // Runs in the frame that holds the deck: describes the top card.
@@ -102,7 +117,7 @@ const INSPECT = `(() => {
 	const moving = d.getAnimations().map((a) => a.effect.target);
 	const walk = d.createTreeWalker(top, 4);
 	while (walk.nextNode()) {
-		const n = walk.currentNode; if (!n.data.trim() || n.parentElement.closest('.sc-stamp, .sc-tags, style') || moving.some((m) => m?.contains(n))) continue;
+		const n = walk.currentNode; if (!n.data.trim() || n.parentElement.closest('.sc-stamp, .sc-tags, .sc-gfoot, style, [hidden]') || moving.some((m) => m?.contains(n))) continue;
 		const g = d.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect();
 		const hit = n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 		if (hit && r.width && r.height && r.top < S.bottom) texts.push({ t: n.data.trim().slice(0, 30), x: r.x, y: r.y, w: r.width, h: r.height, el: n.parentElement });
@@ -113,37 +128,47 @@ const INSPECT = `(() => {
 		const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
 		if (ox > 4 && oy > Math.min(a.h, b.h) * .6 && a.el.offsetParent === b.el.offsetParent) piles.push(a.t + ' / ' + b.t);
 	}
-	const votes = [...top.querySelectorAll('[data-vote]')].map((e) => { const r = e.getBoundingClientRect(); return { name: e.dataset.vote, tag: e.tagName, size: r.width * r.height, inside: r.right > S.left + 8 && r.left < S.right - 8 && r.bottom > S.top + 8 && r.top < S.bottom - 8 }; });
+	const votes = [...top.querySelectorAll('[data-vote]')].filter((e) => !e.closest('[hidden]')).map((e) => { const r = e.getBoundingClientRect(); return { name: e.dataset.vote, tag: e.tagName, size: r.width * r.height, inside: r.right > S.left + 8 && r.left < S.right - 8 && r.bottom > S.top + 8 && r.top < S.bottom - 8 }; });
 	const busy = w.eval('swipeTags').busy(scene), rel = w.eval('swipeTags').rel(scene), covered = [];
 	for (const e of scene.querySelectorAll('.sc-tag')) { const a = rel(e.getBoundingClientRect()); if (busy.some((q) => Math.min(a.r, q.r) - Math.max(a.l, q.l) > .5 && Math.min(a.b, q.b) - Math.max(a.t, q.t) > .5)) covered.push(e.textContent); }
-	const cap = top.querySelector('.sc-cap'), last = cap.lastElementChild.getBoundingClientRect(), C = cap.getBoundingClientRect();
-	return { title: top.dataset.title, geo: texts.map((t) => [t.t, Math.round(t.x), Math.round(t.y)]), piles, votes, covered, capOver: last.bottom > C.bottom - 4, height: d.getElementById('sc').offsetHeight, wide: d.documentElement.scrollWidth - w.innerWidth, area: S.width * S.height, empty: !scene.querySelector('img, svg, canvas, video') && !texts.some((t) => scene.contains(t.el)), alt: !!top.querySelector('[data-alt], [data-live], .sc-scene img'), tuned: !!top.querySelector('[data-tune]'), controls: [...top.querySelectorAll('input, [data-sortable]')].filter((e) => !e.closest('[data-live]')).length };
+	const cap = top.querySelector('.sc-cap'), capVisible = cap && cap.checkVisibility({ opacityProperty: true });
+	const capOver = capVisible ? cap.scrollHeight > cap.clientHeight + 2 : false;
+	return { title: top.dataset.title, view: d.getElementById('sc').dataset.view, variants: [...top.querySelectorAll('.sc-vbar button')].map((b) => b.dataset.v), geo: texts.map((t) => [t.t, Math.round(t.x), Math.round(t.y)]), piles, votes, covered, capOver, height: d.getElementById('sc').offsetHeight, wide: d.documentElement.scrollWidth - w.innerWidth, area: S.width * S.height, empty: !scene.querySelector('img, svg, canvas, video') && !texts.some((t) => scene.contains(t.el)), alt: !!top.querySelector('[data-alt], [data-live], [data-variant], .sc-scene img'), tuned: !!top.querySelector('[data-tune]'), controls: [...top.querySelectorAll('input, [data-sortable]')].filter((e) => !e.closest('[data-live]') && !e.closest('.sc-gfoot')).length };
 })()`;
 
-async function build(src, out) {
-	const { html, problems, count } = assemble(src);
+async function build(src, out, opt = {}) {
+	const { html, problems, count, mode, layout } = assemble(src, opt);
 	if (problems.length) fail(problems.map((p) => '✗ ' + p).join('\n'));
 	if (html.length > 524288) console.error(`! The deck is ${html.length} characters. Amp publishes at most 524288, so in Amp record clips again with --scale 1.25, --fps 12 or a shorter --ms, or shrink the images.`);
 	fs.writeFileSync(out, html);
 	const shots = out.replace(/\.html?$/, '') + '-shots';
 	fs.rmSync(shots, { recursive: true, force: true }); fs.mkdirSync(shots, { recursive: true });
-	const server = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(q.url === '/deck' ? html : '<!doctype html><style>body{margin:0}iframe{border:0;width:100%;height:720px;display:block}</style><iframe id="f"></iframe>'); });
+	const server = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(q.url === '/deck' ? html : '<!doctype html><style>body{margin:0}iframe{border:0;width:100%;height:760px;display:block}</style><iframe id="f"></iframe>'); });
 	await new Promise((r) => server.listen(0, '127.0.0.1', r));
 	const found = new Set();
+	const deskW = mode === 'page' ? 1040 : 760;
+	const maxH = mode === 'page' ? 920 : 700;
 	try {
 		await withPage(async ({ send, run, size, shot, errors }) => {
 			const seen = {};
-			for (const [mode, width] of [['shown', 760], ['hidden', 760], ['phone', 360]]) {
-				await size(width, 720, 2);
+			for (const [m, width] of [['shown', deskW], ['hidden', deskW], ['phone', 360]]) {
+				await size(width, 760, 2);
 				await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }); await sleep(300);
-				await run(`new Promise(r => { const f = document.getElementById('f'); f.style.display = '${mode === 'hidden' ? 'none' : 'block'}'; f.onload = () => setTimeout(r, 400); f.src = '/deck'; })`);
+				await run(`new Promise(r => { const f = document.getElementById('f'); f.style.display = '${m === 'hidden' ? 'none' : 'block'}'; f.onload = () => setTimeout(r, 400); f.src = '/deck'; })`);
 				await run(`document.getElementById('f').style.display = 'block'`); await sleep(400);
-				seen[mode] = [];
+				const initialView = await run(`document.getElementById('f').contentDocument.getElementById('sc').dataset.view`);
+				if (initialView === 'grid') {
+					const wide = await run(`document.getElementById('f').contentDocument.documentElement.scrollWidth - document.getElementById('f').contentWindow.innerWidth`);
+					if (wide > 1) found.add(`Grid view scrolls sideways at ${width}px wide.`);
+					if (m === 'shown') await shot(path.join(shots, 'grid.png'));
+					await run(`document.getElementById('f').contentDocument.querySelector('#sc-views button[data-layout="split"]')?.click()`); await sleep(300);
+				}
+				seen[m] = [];
 				for (let i = 0; i < count; i++) {
 					const c = await run(INSPECT); if (!c) break;
-					seen[mode].push(c);
+					seen[m].push(c);
 					const at = `Card ${i + 1} "${c.title}"`;
-					if (mode === 'shown') {
+					if (m === 'shown') {
 						await shot(path.join(shots, `card${i + 1}.png`));
 						if (!c.votes.length) found.add(`${at}: mark the element being voted on with data-vote="Short label".`);
 						for (const v of c.votes) {
@@ -156,17 +181,35 @@ async function build(src, out) {
 						if (c.capOver) found.add(`${at}: the title and Nope text do not fit. Shorten them.`);
 						if (c.controls) found.add(`${at}: put the slider or sortable list inside an element with data-live, or using it will swipe the card.`);
 					}
-					if (c.height > 700) found.add(`${at}: the deck is ${c.height}px tall at ${width}px wide. The limit is 700.`);
+					if (c.height > maxH) found.add(`${at}: the deck is ${c.height}px tall at ${width}px wide. The limit is ${maxH}.`);
 					if (c.wide > 1) found.add(`${at}: the page scrolls sideways at ${width}px wide.`);
 					for (const n of c.covered) found.add(`${at}: the label "${n}" covers text or an icon. Leave a clear 24px strip near what it marks, or shorten it.`);
-					for (const p of c.piles) found.add(`${at}: text overlaps${mode === 'hidden' ? ' when the frame is hidden at load' : ''}: ${p}`);
-					if (mode === 'hidden') {
+					for (const p of c.piles) found.add(`${at}: text overlaps${m === 'hidden' ? ' when the frame is hidden at load' : ''}: ${p}`);
+					if (m === 'hidden') {
 						const was = seen.shown[i], moved = was.geo.filter((g, n) => !c.geo[n] || Math.abs(c.geo[n][1] - g[1]) > 4 || Math.abs(c.geo[n][2] - g[2]) > 4).length;
 						if (moved) found.add(`${at}: ${moved} pieces of text land in a different place when the frame is hidden at load. Do not measure elements at load; use normal CSS layout.`);
 					}
+					if (m === 'shown' && c.variants.length > 1) {
+						for (let vi = 1; vi < c.variants.length; vi++) {
+							const vname = c.variants[vi];
+							await run(`(() => { const d = document.getElementById('f').contentDocument, v = ${JSON.stringify(vname)}; const b = [...d.querySelectorAll('#sc-rail-variants button, .sc-top .sc-vbar button')].find((x) => x.dataset.v === v); b?.click(); })()`);
+							await sleep(250);
+							const vc = await run(INSPECT);
+							if (vc) {
+								await shot(path.join(shots, `card${i + 1}-v${vi + 1}.png`));
+								const vat = `${at} [${vname}]`;
+								for (const v of vc.votes) if (!v.size || !v.inside) found.add(`${vat}: "${v.name}" is outside the visible part of the card.`);
+								if (vc.votes.length > 1) found.add(`${vat}: use one data-vote per variant panel.`);
+								if (vc.height > maxH) found.add(`${vat}: the deck is ${vc.height}px tall at ${width}px wide. The limit is ${maxH}.`);
+								if (vc.wide > 1) found.add(`${vat}: the page scrolls sideways at ${width}px wide.`);
+								for (const n of vc.covered) found.add(`${vat}: the label "${n}" covers text or an icon.`);
+								for (const p of vc.piles) found.add(`${vat}: text overlaps: ${p}`);
+							}
+						}
+					}
 					await run(`document.getElementById('f').contentDocument.getElementById('sc-yes').click()`); await sleep(420);
 				}
-				if (mode === 'shown') await shot(path.join(shots, 'summary.png'));
+				if (m === 'shown') await shot(path.join(shots, 'summary.png'));
 			}
 			for (const e of errors) found.add('Script error: ' + e.split('\n')[0]);
 			if (seen.shown.length !== count) found.add(`Only ${seen.shown.length} of ${count} cards appeared.`);
@@ -174,7 +217,7 @@ async function build(src, out) {
 	} finally { server.close(); }
 	const kb = Math.round(fs.statSync(out).size / 1024);
 	if (found.size) fail([...found].map((p) => '✗ ' + p).join('\n') + `\nScreenshots: ${shots}`);
-	console.log(`✓ ${count} cards, ${kb} KB: ${out}\nScreenshots to look at: ${shots}`);
+	console.log(`✓ ${count} cards (${mode}/${layout}), ${kb} KB: ${out}\nScreenshots to look at: ${shots}`);
 }
 
 async function review(src, opt) {
@@ -239,4 +282,4 @@ if (cmd === '--help' || cmd === '-h') { console.log(HELP); process.exit(0); }
 if (!['build', 'review', 'record'].includes(cmd) || !src || (!out && cmd !== 'review')) fail(HELP);
 if (!fs.existsSync(src)) fail(`No such file: ${src}`);
 const opt = {}; for (let i = 0; i < rest.length; i += 2) opt[rest[i].replace(/^--/, '')] = rest[i + 1];
-await (cmd === 'build' ? build(src, out) : cmd === 'review' ? review(src, opt) : record(src, out, opt));
+await (cmd === 'build' ? build(src, out, opt) : cmd === 'review' ? review(src, opt) : record(src, out, opt));

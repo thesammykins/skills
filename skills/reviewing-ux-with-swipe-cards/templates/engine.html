@@ -1,97 +1,256 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
+{{META}}
 <style>
+:root {
+	color-scheme: light dark;
+	--sc-bg: var(--background, light-dark(#ffffff, #141417));
+	--sc-surface: var(--card, light-dark(#f6f6f7, #1c1c21));
+	--sc-muted-bg: var(--muted, light-dark(#ececf0, #25252c));
+	--sc-fg: var(--foreground, light-dark(#17171c, #ededf0));
+	--sc-muted: var(--muted-foreground, light-dark(#63636e, #9b9ba6));
+	--sc-border: var(--border, light-dark(#e2e2e7, #2e2e36));
+	--sc-accent: var(--link, var(--chart-1, light-dark(#1f5fbf, #7aa8ff)));
+	--sc-ok: var(--success, light-dark(#138a4e, #3ecf8e));
+	--sc-bad: var(--destructive, light-dark(#c92a38, #f2747e));
+	--sc-warn: var(--warning, light-dark(#b45309, #f5b942));
+	--sc-font: var(--font-sans, system-ui, -apple-system, sans-serif);
+	--sc-mono: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+	--sc-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
 html, body { overflow-x: clip; }
-body { margin: 0; }
+body { margin: 0; background: var(--sc-bg); color: var(--sc-fg); font: 13px/20px var(--sc-font); }
 [hidden] { display: none !important; }
-#sc { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 8px 12px 14px; font: 14px/20px var(--font-sans, system-ui, sans-serif); color: var(--foreground, light-dark(#17171c, #f3f3f6)); color-scheme: light dark; }
+#sc { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 8px 12px 16px; color: var(--sc-fg); }
+#sc[data-mode="page"] { max-width: 1080px; padding: 20px 20px 32px; }
 #sc * { box-sizing: border-box; }
-#sc-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
-#sc-count { font-weight: 400; opacity: .6; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#sc-slot { position: relative; }
-.sc-card { position: absolute; top: 0; left: 0; overflow: hidden; border-radius: 22px; background: var(--sc-bg); box-shadow: 0 10px 30px rgb(0 0 0 / .28); transform-origin: 0 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
+:where(#sc) :where(button, input, textarea) { font: inherit; color: inherit; }
+#sc :focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+
+/* Header */
+#sc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; min-height: 28px; }
+#sc-title { font-size: 14px; font-weight: 600; line-height: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-head-r { display: flex; align-items: center; gap: 10px; flex: none; }
+#sc-count { font-size: 12px; color: var(--sc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sc-views { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--sc-muted-bg); border: 1px solid var(--sc-border); }
+#sc-views button { border: 0; background: transparent; color: var(--sc-muted); padding: 3px 9px; border-radius: 5px; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: transform 120ms var(--sc-ease); }
+#sc-views button[aria-pressed="true"] { background: var(--sc-bg); color: var(--sc-fg); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+#sc-views button:active { transform: scale(0.97); }
+
+/* Deck & Slot */
+#sc-deck { position: relative; }
+#sc-slot { position: relative; min-width: 0; }
+.sc-card { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--sc-surface); border: 1px solid var(--sc-border); transform-origin: 0 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
 .sc-card:not(.sc-top) { pointer-events: none; }
-.sc-dim .sc-top { filter: brightness(.45); }
-.sc-card.sc-ease { transition: transform .22s ease-out; }
-.sc-scene { position: absolute; top: 0; left: 50%; translate: -50% 0; overflow: hidden; }
+.sc-dim .sc-top > .sc-stage, .sc-dim .sc-top > .sc-cap, .sc-dim .sc-top > .sc-vbar { opacity: .48; transition: opacity 150ms var(--sc-ease); }
+.sc-card.sc-ease { transition: transform 200ms var(--sc-ease); }
+.sc-stage { position: relative; width: 100%; overflow: hidden; background: var(--sc-surface); display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
+.sc-scene { position: relative; overflow: hidden; container-type: inline-size; transform-origin: top center; flex: none; }
 .sc-scene > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sc-scene img { pointer-events: none; }
-.sc-cap { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; padding: 14px 20px 0; color: #fff; background: linear-gradient(rgb(6 6 20 / .5), rgb(6 6 20 / .72)); z-index: 6; }
-.sc-cap b { display: block; font: 700 21px/26px var(--font-sans, system-ui, sans-serif); text-wrap: balance; }
-.sc-cap span { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; color: #ffc9cf; }
-.sc-stamp { position: absolute; top: 34px; z-index: 8; padding: 2px 16px; border: 6px solid; border-radius: 14px; font: 800 48px/58px var(--font-sans, system-ui, sans-serif); letter-spacing: 2px; background: rgb(255 255 255 / .86); opacity: 0; pointer-events: none; }
-.sc-keep { left: 22px; rotate: -14deg; color: #0faa5b; }
-.sc-nope { right: 22px; rotate: 14deg; color: #f0283f; }
-#sc-hint { position: absolute; left: 50%; translate: -50% 0; z-index: 30; padding: 4px 14px; border-radius: 99px; background: #111116; color: #fff; font-weight: 600; font-size: 13px; white-space: nowrap; pointer-events: none; }
-#sc-btns { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 20px; }
-#sc-btns button { display: grid; place-items: center; width: 62px; height: 62px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 14px rgb(0 0 0 / .24); cursor: pointer; }
-#sc-btns button:active { scale: .92; }
-#sc-btns #sc-undo { width: 44px; height: 44px; color: #8a6200; }
-#sc button:disabled { opacity: .35; cursor: default; }
-#sc-no { color: #f0283f; } #sc-yes { color: #12b365; }
-#sc-note { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 40; width: min(100%, 400px); padding: 14px; border-radius: 16px; background: var(--background, light-dark(#fff, #1b1b21)); box-shadow: 0 0 0 1px rgb(128 128 128 / .3), 0 16px 44px rgb(0 0 0 / .45); }
-#sc-note label { font-weight: 600; }
-#sc textarea { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid rgb(128 128 128 / .5); border-radius: 10px; background: transparent; color: inherit; font: inherit; resize: none; }
-.sc-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-.sc-row button { padding: 7px 16px; border: 0; border-radius: 99px; background: rgb(128 128 128 / .2); color: inherit; font: 600 14px/20px var(--font-sans, system-ui, sans-serif); cursor: pointer; }
-.sc-row .sc-main { background: #0c8f4d; color: #fff; }
-#sc-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-#sc-list li { display: grid; grid-template-columns: 22px 1fr; }
-#sc-list i { font-style: normal; font-weight: 700; }
-#sc-msg { margin: 10px 0 0; text-align: right; }
+
+/* Caption (decoupled below scene; never covers visual) */
+.sc-cap { padding: 12px 16px 13px; background: var(--sc-bg); border-top: 1px solid var(--sc-border); min-width: 0; }
+.sc-cap b { display: block; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--sc-fg); text-wrap: balance; }
+.sc-cap span { display: block; margin-top: 3px; font-size: 12px; line-height: 17px; color: var(--sc-muted); }
+
+/* In-card variant bar */
+.sc-vbar, #sc-rail-variants { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px; background: var(--sc-bg); border-top: 1px solid var(--sc-border); }
+#sc-rail-variants { display: none; padding: 0; margin-top: 10px; background: transparent; border-top: 0; }
+#sc[data-view="split"] #sc-rail-variants:not([hidden]) { display: flex; }
+.sc-vbtn { border: 1px solid var(--sc-border); background: var(--sc-bg); color: var(--sc-muted); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: transform 120ms var(--sc-ease); }
+.sc-vbtn[aria-selected="true"] { background: var(--sc-fg); border-color: var(--sc-fg); color: var(--sc-bg); }
+.sc-vbtn:active { transform: scale(0.97); }
+@media (hover: hover) { .sc-vbtn:not([aria-selected="true"]):hover { color: var(--sc-fg); background: var(--sc-muted-bg); } }
+
+/* Swipe stamps */
+.sc-stamp { position: absolute; top: 18px; z-index: 8; padding: 3px 12px; border: 2px solid; border-radius: 7px; font: 700 18px/24px var(--sc-font); letter-spacing: 0.04em; background: var(--sc-bg); opacity: 0; pointer-events: none; }
+.sc-keep { left: 16px; rotate: -8deg; color: var(--sc-ok); border-color: var(--sc-ok); }
+.sc-nope { right: 16px; rotate: 8deg; color: var(--sc-bad); border-color: var(--sc-bad); }
+
+/* Action controls (quiet flat Amp-native buttons) */
+#sc-rail { margin-top: 12px; }
+#sc-rail-meta { display: none; }
+#sc-btns { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.sc-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg); color: var(--sc-fg); font-size: 13px; font-weight: 500; cursor: pointer; transition: transform 120ms var(--sc-ease); }
+.sc-act:active { transform: scale(0.97); }
+.sc-act:disabled { opacity: .35; cursor: default; transform: none; }
+.sc-act-no { color: var(--sc-bad); }
+.sc-act-yes { background: var(--sc-fg); border-color: var(--sc-fg); color: var(--sc-bg); }
+.sc-act-undo { padding: 0 10px; color: var(--sc-fg); }
+.sc-act-undo:disabled { color: var(--sc-muted); }
+.sc-kbd { font-family: var(--sc-mono); font-size: 11px; opacity: .6; }
+@media (hover: hover) {
+	.sc-act-no:not(:disabled):hover { background: color-mix(in oklab, var(--sc-bad) 10%, var(--sc-bg)); border-color: color-mix(in oklab, var(--sc-bad) 40%, var(--sc-border)); }
+	.sc-act-undo:not(:disabled):hover { background: var(--sc-muted-bg); color: var(--sc-fg); }
+	.sc-act-yes:not(:disabled):hover { opacity: .9; }
+}
+#sc-keys { margin-top: 8px; text-align: center; font-size: 11px; color: var(--sc-muted); }
+
+/* Nope sheet (variants + Needs rethink + optional note) */
+#sc-note { margin: 10px auto 0; max-width: 460px; padding: 12px 14px; border-radius: 10px; background: var(--sc-bg); border: 1px solid var(--sc-border); }
+#sc-ask { font-size: 13px; font-weight: 600; color: var(--sc-fg); }
+#sc-alts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sc-alt-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 7px; background: var(--sc-bg); color: var(--sc-fg); font-size: 12px; font-weight: 500; text-align: left; cursor: pointer; transition: transform 120ms var(--sc-ease); }
+.sc-alt-pill:active { transform: scale(0.97); }
+.sc-alt-pill[aria-checked="true"] { border-color: var(--sc-accent); background: color-mix(in oklab, var(--sc-accent) 12%, var(--sc-bg)); color: var(--sc-fg); }
+.sc-alt-pill[data-kind="rethink"] { color: var(--sc-warn); border-style: dashed; border-color: color-mix(in oklab, var(--sc-warn) 50%, var(--sc-border)); }
+.sc-alt-pill[data-kind="rethink"][aria-checked="true"] { border-style: solid; border-color: var(--sc-warn); background: color-mix(in oklab, var(--sc-warn) 12%, var(--sc-bg)); }
+#sc-note textarea, #sc-sum textarea, .sc-gnope textarea { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 7px; background: var(--sc-surface); color: var(--sc-fg); resize: vertical; }
+.sc-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.sc-row button { min-height: 32px; padding: 5px 12px; border: 1px solid var(--sc-border); border-radius: 7px; background: var(--sc-bg); color: var(--sc-fg); font-size: 12px; font-weight: 500; cursor: pointer; transition: transform 120ms var(--sc-ease); }
+.sc-row button:active { transform: scale(0.97); }
+.sc-row .sc-main { background: var(--sc-fg); border-color: var(--sc-fg); color: var(--sc-bg); }
+.sc-row button:disabled { opacity: .4; cursor: default; transform: none; }
+
+/* Split layout (desktop >= 620px) */
+#sc[data-view="split"] #sc-deck { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr); gap: 14px; align-items: start; }
+#sc[data-view="split"] .sc-card .sc-cap, #sc[data-view="split"] .sc-card .sc-vbar { display: none; }
+#sc[data-view="split"] #sc-rail { margin-top: 0; padding: 14px; border-radius: 12px; background: var(--sc-surface); border: 1px solid var(--sc-border); display: flex; flex-direction: column; min-width: 0; }
+#sc[data-view="split"] #sc-rail-meta { display: block; }
+#sc-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.sc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-border); }
+.sc-dot.sc-d-cur { background: var(--sc-fg); }
+.sc-dot.sc-d-keep { background: var(--sc-ok); }
+.sc-dot.sc-d-nope { background: var(--sc-bad); }
+.sc-dot.sc-d-rethink { background: var(--sc-warn); }
+#sc-rail-title { font-size: 15px; font-weight: 600; line-height: 21px; color: var(--sc-fg); text-wrap: balance; }
+#sc-rail-nope { margin-top: 4px; font-size: 12px; line-height: 17px; color: var(--sc-muted); }
+#sc[data-view="split"] #sc-btns { justify-content: stretch; margin-top: 14px; }
+#sc[data-view="split"] .sc-act-no, #sc[data-view="split"] .sc-act-yes { flex: 1; }
+#sc[data-view="split"] #sc-note { margin: 12px 0 0; max-width: none; background: var(--sc-bg); }
+#sc[data-view="split"] #sc-keys { text-align: left; margin-top: 10px; }
+
+/* Grid layout (desktop >= 620px) */
+#sc[data-view="grid"] #sc-rail { display: none; }
+#sc[data-view="grid"] #sc-slot { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; align-items: start; height: auto !important; }
+#sc[data-view="grid"] .sc-card { position: relative !important; top: auto !important; left: auto !important; width: 100% !important; height: auto !important; visibility: visible !important; transform: none !important; cursor: default; pointer-events: auto !important; opacity: 1 !important; }
+#sc[data-view="grid"] .sc-card.sc-decided-keep { border-color: color-mix(in oklab, var(--sc-ok) 55%, var(--sc-border)); }
+#sc[data-view="grid"] .sc-card.sc-decided-nope { border-color: color-mix(in oklab, var(--sc-bad) 55%, var(--sc-border)); }
+#sc[data-view="grid"] .sc-card.sc-decided-rethink { border-color: color-mix(in oklab, var(--sc-warn) 55%, var(--sc-border)); }
+.sc-gfoot { display: none; padding: 8px 14px 12px; background: var(--sc-bg); border-top: 1px solid var(--sc-border); }
+#sc[data-view="grid"] .sc-gfoot { display: block; }
+.sc-gbtns { display: flex; gap: 6px; }
+.sc-gbtns button { flex: 1; min-height: 32px; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 7px; background: var(--sc-bg); color: var(--sc-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
+.sc-gbtns button[data-g="keep"][aria-pressed="true"] { background: var(--sc-ok); border-color: var(--sc-ok); color: #fff; }
+.sc-gbtns button[data-g="nope"][aria-pressed="true"] { background: color-mix(in oklab, var(--sc-bad) 14%, var(--sc-bg)); border-color: var(--sc-bad); color: var(--sc-bad); }
+.sc-gnope { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sc-border); }
+.sc-gnope .sc-gpills { display: flex; flex-wrap: wrap; gap: 5px; }
+.sc-gnope textarea { margin-top: 6px; font-size: 12px; padding: 6px 8px; }
+#sc-gbar { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sc-border); }
+#sc[data-view="grid"] #sc-gbar { display: flex; }
+#sc-gstatus { font-size: 12px; color: var(--sc-muted); font-variant-numeric: tabular-nums; }
+
+/* Summary */
+#sc-sum { border-top: 1px solid var(--sc-border); padding-top: 12px; }
+#sc-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+#sc-list li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; align-items: start; padding-bottom: 10px; border-bottom: 1px solid var(--sc-border); }
+#sc-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+#sc-list i { font-style: normal; font-weight: 700; line-height: 20px; }
+.sc-sum-title { font-weight: 500; color: var(--sc-fg); }
+.sc-sum-sub { font-size: 12px; color: var(--sc-muted); margin-top: 2px; }
+.sc-sum-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+#sc-msg { margin: 8px 0 0; text-align: right; font-size: 12px; color: var(--sc-muted); }
 
 /* Classes and attributes for card authors */
-.window { position: absolute; inset: 22px 22px 0; overflow: hidden; border-radius: 12px 12px 0 0; background: #fff; color: #1c1c22; color-scheme: light; box-shadow: 0 14px 40px rgb(0 0 0 / .4); font-size: 13px; line-height: 18px; }
+.window { position: absolute; inset: 14px 14px 0; overflow: hidden; border-radius: 10px 10px 0 0; background: #fff; color: #1c1c22; color-scheme: light; border: 1px solid rgb(0 0 0 / .1); border-bottom: 0; box-shadow: 0 2px 10px rgb(0 0 0 / .06); font-size: 13px; line-height: 18px; }
+.stage { position: relative; width: 100%; min-height: 100%; padding: 14px; background: var(--sc-bg); color: var(--sc-fg); font-size: 13px; line-height: 19px; }
 :where([data-vote], [data-alt]) { position: relative; }
 :where([data-vote]) { z-index: 3; }
 :where([data-alt]) { z-index: 2; }
-[data-vote] { outline: 3px solid #ffd60a; outline-offset: 2px; box-shadow: 0 0 0 2000px rgb(8 10 24 / .5) !important; }
+[data-vote] { outline: 2px solid #d99b00; outline-offset: 2px; box-shadow: 0 0 0 2000px rgb(12 14 22 / .32) !important; }
 [data-vote][data-dim="off"] { box-shadow: none !important; }
-[data-alt] { outline: 2px dashed #5b5b69; outline-offset: 2px; }
+[data-alt] { outline: 2px dashed var(--sc-muted); outline-offset: 2px; }
 .sc-tags { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.sc-tag { position: absolute; padding: 1px 8px; border-radius: 6px; background: #ffd60a; color: #17171c; font: 700 13px/18px var(--font-sans, system-ui, sans-serif); white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
-.sc-line { position: absolute; height: 2px; margin-top: -1px; background: #ffd60a; transform-origin: 0 50%; }
-.sc-tag.sc-other { background: #e7e7ee; } .sc-line.sc-other { background: #5b5b69; }
+.sc-tag { position: absolute; padding: 1px 7px; border-radius: 5px; background: #f5c542; color: #17171c; font: 600 11px/16px var(--sc-font); white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.sc-line { position: absolute; height: 1.5px; margin-top: -.75px; background: #d99b00; transform-origin: 0 50%; }
+.sc-tag.sc-other { background: var(--sc-muted-bg); color: var(--sc-fg); border: 1px solid var(--sc-border); box-shadow: none; }
+.sc-line.sc-other { background: var(--sc-muted); }
 [data-live] { cursor: default; touch-action: none; }
-[data-live].sc-on { outline: 2px solid #4b8dff; outline-offset: -2px; }
+[data-live].sc-on { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
 [data-sortable] > * { position: relative; cursor: grab; touch-action: none; }
 [data-sortable][data-handle] > * { cursor: default; }
-[data-sortable] > .sc-lift { z-index: 5; background: #fff; box-shadow: 0 8px 22px rgb(0 0 0 / .3); cursor: grabbing; }
-.tune { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.tune input { flex: 1; min-width: 0; accent-color: #4b6bff; }
-.tune output { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) { #sc-btns { margin-top: 18px; } }
+[data-sortable] > .sc-lift { z-index: 5; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / .18); cursor: grabbing; }
+.tune { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.tune input { flex: 1; min-width: 0; accent-color: var(--sc-accent); }
+.tune output { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; opacity: .7; }
+
+@media (max-width: 619px) { #sc-views { display: none; } }
+@media (pointer: coarse) {
+	.sc-act, .sc-alt-pill, .sc-vbtn, .sc-row button { min-height: 44px; }
+	.sc-kbd, #sc-keys { display: none; }
+	#sc-note textarea, #sc-sum textarea, .sc-gnope textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.sc-card.sc-ease, .sc-act, .sc-alt-pill, .sc-vbtn, .sc-row button, #sc-views button { transition: none; }
+	.sc-act:active, .sc-alt-pill:active, .sc-vbtn:active, .sc-row button:active { transform: none; }
+}
 </style>
-<div id="sc">
-<div id="sc-head"><span id="sc-title">{{TITLE}}</span><span id="sc-count"></span></div>
+<div id="sc" data-view="stack">
+<div id="sc-head">
+	<span id="sc-title">{{TITLE}}</span>
+	<div id="sc-head-r">
+		<div id="sc-views" role="group" aria-label="Layout">
+			<button type="button" data-layout="stack" aria-pressed="true">Stack</button>
+			<button type="button" data-layout="split" aria-pressed="false">Split</button>
+			<button type="button" data-layout="grid" aria-pressed="false">Grid</button>
+		</div>
+		<span id="sc-count"></span>
+	</div>
+</div>
 <div id="sc-deck">
-<div id="sc-slot">
+	<div id="sc-slot">
 {{CARDS}}
-<div id="sc-hint">← Nope · Keep →</div>
-<form id="sc-note" hidden>
-<label for="sc-why" id="sc-ask"></label>
-<textarea id="sc-why" rows="2"></textarea>
-<div class="sc-row"><button type="button" id="sc-skip">Skip</button><button class="sc-main">Save</button></div>
-</form>
+	</div>
+	<div id="sc-rail">
+		<div id="sc-rail-meta">
+			<div id="sc-dots" aria-hidden="true"></div>
+			<div id="sc-rail-title"></div>
+			<div id="sc-rail-nope"></div>
+		</div>
+		<div id="sc-rail-variants" role="tablist" aria-label="Options" hidden></div>
+		<form id="sc-note" hidden>
+			<div id="sc-ask"></div>
+			<div id="sc-alts" role="radiogroup" aria-label="Choose alternative"></div>
+			<textarea id="sc-why" rows="2" placeholder="Optional note (what should change?)" aria-label="Optional note"></textarea>
+			<div class="sc-row">
+				<button type="button" id="sc-skip">Skip note</button>
+				<button type="submit" class="sc-main">Save</button>
+			</div>
+		</form>
+		<div id="sc-btns">
+			<button type="button" id="sc-no" class="sc-act sc-act-no" aria-label="Nope"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Nope</span><span class="sc-kbd">←</span></button>
+			<button type="button" id="sc-undo" class="sc-act sc-act-undo" aria-label="Undo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 010 12h-3"/></svg></button>
+			<button type="button" id="sc-yes" class="sc-act sc-act-yes" aria-label="Keep"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>Keep</span><span class="sc-kbd">→</span></button>
+		</div>
+		<div id="sc-keys">← Nope · → Keep · Z Undo</div>
+	</div>
 </div>
-<div id="sc-btns">
-<button id="sc-no" aria-label="Nope"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-<button id="sc-undo" aria-label="Undo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 010 12h-3"/></svg></button>
-<button id="sc-yes" aria-label="Keep"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21C5 15.4 2 12 2 8.200 2 5.200 4.300 3 7.100 3 9 3 10.900 4 12 5.700 13.100 4 15 3 16.900 3 19.700 3 22 5.200 22 8.200 22 12 19 15.400 12 21z"/></svg></button>
-</div>
+<div id="sc-gbar">
+	<span id="sc-gstatus"></span>
+	<div class="sc-row" style="margin-top:0">
+		<button type="button" id="sc-keep-rec">Keep recommended</button>
+		<button type="button" class="sc-main" id="sc-review">Review &amp; Submit</button>
+	</div>
 </div>
 <div id="sc-sum" hidden>
-<ul id="sc-list"></ul>
-<div class="sc-row"><button id="sc-undo2">Undo last</button><button id="sc-copy" hidden>Copy</button><button class="sc-main" id="sc-send">Submit</button></div>
-<p id="sc-msg" role="status"></p>
+	<ul id="sc-list"></ul>
+	<div class="sc-row">
+		<button type="button" id="sc-undo2">Back</button>
+		<button type="button" id="sc-copy" hidden>Copy</button>
+		<button type="button" class="sc-main" id="sc-send">Submit</button>
+	</div>
+	<p id="sc-msg" role="status"></p>
 </div>
 </div>
 <script id="sc-place">
 /* Places the data-vote and data-alt labels in clear space, joined by a line when they cannot sit beside their element. Coordinates are scene pixels. The clip recorder uses this block too. */
 const swipeTags = {
 	rel(scene) {
-		const S = scene.getBoundingClientRect(), s = S.width / scene.offsetWidth;
+		const S = scene.getBoundingClientRect(), s = S.width / (scene.offsetWidth || 1);
 		return (r) => ({ l: (r.left - S.left) / s, t: (r.top - S.top) / s, r: (r.right - S.left) / s, b: (r.bottom - S.top) / s });
 	},
 	/* The part of a rect that overflow leaves visible, or null. */
@@ -109,7 +268,6 @@ const swipeTags = {
 	/* Text, icons and controls a label must not cover. */
 	busy(scene) {
 		const rel = this.rel(scene), out = [], range = document.createRange(), walk = document.createTreeWalker(scene, NodeFilter.SHOW_TEXT);
-		/* Only something opaque hides what is under it. */
 		const hidden = (x, y, el) => {
 			for (const e of document.elementsFromPoint(x, y)) {
 				if (e.contains(el) || el.contains(e) || !scene.contains(e)) return false;
@@ -143,7 +301,9 @@ const swipeTags = {
 	},
 	place(scene, busy = this.busy(scene), marks = this.marks(scene)) {
 		scene.querySelector('.sc-tags')?.remove();
-		const layer = scene.appendChild(document.createElement('div')), W = scene.offsetWidth, H = scene.offsetHeight, tags = [];
+		const W = scene.offsetWidth, H = scene.offsetHeight;
+		if (!W || !H) return;
+		const layer = scene.appendChild(document.createElement('div')), tags = [];
 		layer.className = 'sc-tags';
 		const over = (p, q) => Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) * Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
 		const gap = (p, q) => Math.hypot(Math.max(0, q.l - p.r, p.l - q.r), Math.max(0, q.t - p.b, p.t - q.b));
@@ -182,102 +342,434 @@ const swipeTags = {
 <script>
 {
 const $ = (id) => document.getElementById('sc-' + id);
-const slot = $('slot'), root = $('deck'), note = $('note'), why = $('why');
+const shell = document.getElementById('sc');
+const slot = $('slot'), root = $('deck'), note = $('note'), why = $('why'), altsBox = $('alts');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BGS = [['#ff7a59', '#c2318b', '#3a1c8f'], ['#2fd0c0', '#1b6fd6', '#1d2077'], ['#ffb03a', '#ee4d5f', '#6a1b7d'], ['#7be08a', '#138f8a', '#123a7a'], ['#b38bff', '#5b45e0', '#1a1f6b'], ['#ff93b8', '#d2386c', '#46135f']];
-const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+const haptic = (kind) => { try { window.amp?.haptic?.(kind); } catch {} };
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-const cards = [...slot.querySelectorAll('section[data-title]')].map((el, i) => {
-	const [w, h] = (el.dataset.size || '400x500').split('x').map(Number);
-	const [a, b, c] = BGS[i % BGS.length];
+const modeMeta = document.querySelector('meta[name="sc-mode"]')?.content || 'visual';
+const defaultLayout = document.querySelector('meta[name="sc-layout"]')?.content || 'auto';
+if (modeMeta === 'page') shell.dataset.mode = 'page';
+
+const cards = [...slot.querySelectorAll('section[data-title]')].map((el) => {
+	const rawSize = (el.dataset.size || '400x500').trim().toLowerCase();
+	const fluid = rawSize === 'fluid';
+	const [w, h] = fluid ? [640, 400] : rawSize.split('x').map(Number);
+	const sceneH = fluid ? 280 : Math.max(200, h - 112);
+	const stage = make('div', 'sc-stage');
 	const scene = make('div', 'sc-scene');
-	scene.style.cssText = `width:${w}px;height:${h - 112}px`;
+	if (fluid) scene.style.cssText = 'width:100%';
+	else scene.style.cssText = `width:${w}px;height:${sceneH}px`;
 	scene.append(...el.childNodes);
-	const cap = make('div', 'sc-cap');
-	cap.append(make('b', '', el.dataset.title), make('span', '', 'Nope: ' + el.dataset.nope));
-	el.classList.add('sc-card');
-	el.style.setProperty('--sc-bg', `radial-gradient(90% 70% at 12% 0%, ${a}, transparent), radial-gradient(90% 80% at 100% 30%, ${b}, transparent), ${c}`);
-	el.append(scene, cap, make('div', 'sc-stamp sc-keep', 'KEEP'), make('div', 'sc-stamp sc-nope', 'NOPE'));
-	return { el, scene, w, h, id: el.id, title: el.dataset.title, nope: el.dataset.nope, live: !!el.querySelector('[data-live]') };
-});
-const votes = [];
-let noting = null, live = null, drag = null, sent = false;
+	const fluidWindow = fluid && !!scene.querySelector(':scope > .window');
+	if (fluidWindow) scene.style.minHeight = sceneH + 'px';
+	stage.append(scene);
 
-/* Every card gets a vote, whatever the earlier answers were. */
-const queue = () => cards.filter((c) => !votes.some((v) => v.card === c));
-const fit = (c) => Math.min(1, slot.clientWidth / c.w);
-const pose = (c, k, dx = 0, dy = 0, turn = 0, depth = 0) => {
-	const s = k * (1 - depth * .045);
-	const w = c.el.offsetWidth, x = (slot.clientWidth - w * s) / 2;
-	const y = depth * 9 + c.el.offsetHeight * (k - s);
+	/* In-card variants (direct children of section, .stage, or .window) */
+	const varNodes = [...scene.querySelectorAll(':scope > [data-variant], :scope > .stage > [data-variant], :scope > .window > [data-variant]')];
+	const variants = varNodes.map((n, idx) => ({ name: n.dataset.variant.trim(), el: n, idx }));
+	let vbar = null;
+	const card = {
+		el, stage, scene, w, h, sceneH, fluid, fluidWindow,
+		id: el.id,
+		title: el.dataset.title.trim(),
+		nope: el.dataset.nope.trim(),
+		alts: (el.dataset.alts || '').split('|').map((s) => s.trim()).filter(Boolean),
+		variants,
+		activeVariant: variants[0]?.name || '',
+		live: !!scene.querySelector('[data-live]') || variants.length > 1,
+		placed: false, seen: '', still: 0, flying: false,
+	};
+
+	const setVariant = (name) => {
+		if (!card.variants.length) return;
+		card.activeVariant = name;
+		for (const v of card.variants) v.el.hidden = v.name !== name;
+		if (vbar) for (const b of vbar.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.v === name));
+		if (queue()[0] === card) renderRailVariants(card);
+		card.placed = false; card.seen = ''; card.still = 0;
+		if (resolvedView() === 'grid') requestAnimationFrame(() => { swipeTags.place(card.scene); card.placed = true; });
+		else if (queue()[0] === card) draw();
+		el.dispatchEvent(new CustomEvent('sc:variant', { detail: { name, cardId: card.id }, bubbles: true }));
+	};
+	card.setVariant = setVariant;
+
+	if (variants.length > 1) {
+		vbar = make('div', 'sc-vbar'); vbar.setAttribute('role', 'tablist'); vbar.setAttribute('aria-label', 'Options');
+		for (const v of variants) {
+			const b = make('button', 'sc-vbtn', v.name); b.type = 'button'; b.dataset.v = v.name; b.setAttribute('role', 'tab');
+			b.setAttribute('aria-selected', String(v.name === card.activeVariant));
+			b.onclick = () => { haptic('selection'); setVariant(v.name); };
+			vbar.append(b);
+		}
+		for (const v of variants) v.el.hidden = v.name !== card.activeVariant;
+	}
+
+	const cap = make('div', 'sc-cap');
+	const altCount = card.alts.length;
+	const nopeLabel = altCount > 1 ? `Nope: ${card.nope} (+${altCount - 1} more or rethink)` : `Nope: ${card.nope}`;
+	cap.append(make('b', '', card.title), make('span', '', nopeLabel));
+
+	/* Grid-mode per-card footer */
+	const gfoot = make('div', 'sc-gfoot');
+	const gbtns = make('div', 'sc-gbtns');
+	const gNo = make('button', '', 'Nope'); gNo.type = 'button'; gNo.dataset.g = 'nope';
+	const gYes = make('button', '', 'Keep'); gYes.type = 'button'; gYes.dataset.g = 'keep';
+	gbtns.append(gNo, gYes);
+	const gnope = make('div', 'sc-gnope'); gnope.hidden = true;
+	const gpills = make('div', 'sc-gpills'); gpills.setAttribute('role', 'radiogroup'); gpills.setAttribute('aria-label', 'Choose alternative');
+	const gnote = make('textarea', ''); gnote.rows = 1; gnote.placeholder = 'Optional note…'; gnote.setAttribute('aria-label', 'Note on ' + card.title);
+	gnope.append(gpills, gnote);
+	gfoot.append(gbtns, gnope);
+	card.gNo = gNo; card.gYes = gYes; card.gnope = gnope; card.gpills = gpills; card.gnote = gnote;
+
+	el.classList.add('sc-card');
+	el.append(stage);
+	if (vbar) el.append(vbar);
+	el.append(cap, gfoot, make('div', 'sc-stamp sc-keep', 'KEEP'), make('div', 'sc-stamp sc-nope', 'NOPE'));
+	return card;
+});
+
+/* Decisions: Map from card -> { card, decision: 'keep'|'nope'|'rethink', choice: string, note: string, variant: string } */
+const votes = [];
+const voteOf = (c) => votes.find((v) => v.card === c);
+const queue = () => cards.filter((c) => !voteOf(c));
+let noting = null, live = null, drag = null, sent = false, reviewOpen = false;
+let userView = null;
+let crossed = false;
+
+const altOptionsFor = (c) => {
+	const list = c.alts.length ? [...c.alts] : [c.nope];
+	if (!list.includes(c.nope)) list.unshift(c.nope);
+	return list;
+};
+
+function resolvedView() {
+	const w = shell.clientWidth || innerWidth;
+	if (w < 620) return 'stack';
+	if (userView) return userView;
+	if (defaultLayout !== 'auto' && ['stack', 'split', 'grid'].includes(defaultLayout)) return defaultLayout;
+	const wide = cards.some((c) => c.fluid || c.variants.length > 1 || c.alts.length > 1 || (modeMeta === 'page' && c.w >= 540));
+	if (modeMeta === 'page' && cards.length >= 6) return 'grid';
+	return wide ? 'split' : 'stack';
+}
+
+function setView(v) {
+	if (sent) return;
+	userView = v;
+	reviewOpen = false;
+	if (v === 'grid' && noting) {
+		noting.note = why.value.trim();
+		noting = null;
+		why.blur();
+	}
+	for (const b of $('views').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.layout === v));
+	for (const c of cards) { c.placed = false; c.seen = ''; c.still = 0; }
+	draw();
+}
+for (const b of $('views').querySelectorAll('button')) b.onclick = () => { haptic('selection'); setView(b.dataset.layout); };
+
+function renderRailVariants(c) {
+	const box = $('rail-variants');
+	if (!c || c.variants.length < 2) { box.hidden = true; box.dataset.card = ''; box.replaceChildren(); return; }
+	box.hidden = false;
+	if (box.dataset.card === c.id) {
+		for (const b of box.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.v === c.activeVariant));
+		return;
+	}
+	box.dataset.card = c.id;
+	box.replaceChildren(...c.variants.map((v, i) => {
+		const b = make('button', 'sc-vbtn', `${i + 1}. ${v.name}`);
+		b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.v = v.name;
+		b.setAttribute('aria-selected', String(v.name === c.activeVariant));
+		b.onclick = () => { haptic('selection'); c.setVariant(v.name); };
+		return b;
+	}));
+}
+
+function syncNopePills(v) {
+	for (const b of altsBox.querySelectorAll('button')) {
+		const active = b.dataset.kind === 'rethink' ? v.decision === 'rethink' : (v.decision === 'nope' && v.choice === b.dataset.val);
+		b.setAttribute('aria-checked', String(active));
+	}
+}
+function renderNopePills(v) {
+	if (altsBox.dataset.card === v.card.id) return syncNopePills(v);
+	altsBox.dataset.card = v.card.id;
+	const opts = altOptionsFor(v.card);
+	const makePill = (label, value, kind) => {
+		const b = make('button', 'sc-alt-pill', label);
+		b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = kind; b.dataset.val = value;
+		b.onclick = () => {
+			haptic('selection');
+			if (kind === 'rethink') { v.decision = 'rethink'; v.choice = 'Needs rethink'; }
+			else { v.decision = 'nope'; v.choice = value; }
+			syncNopePills(v);
+			if (kind === 'rethink') why.focus({ preventScroll: true });
+		};
+		return b;
+	};
+	const nodes = opts.map((opt, i) => makePill(opts.length > 1 ? `${i + 1}. ${opt}` : `Use fallback: ${opt}`, opt, 'alt'));
+	nodes.push(makePill('Needs rethink', 'Needs rethink', 'rethink'));
+	altsBox.replaceChildren(...nodes);
+	syncNopePills(v);
+}
+altsBox.addEventListener('keydown', (e) => {
+	if (!noting || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+	const pills = [...altsBox.querySelectorAll('button')];
+	const idx = pills.indexOf(document.activeElement);
+	if (idx < 0 || !pills.length) return;
+	e.preventDefault();
+	const next = pills[(idx + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + pills.length) % pills.length];
+	next.focus();
+	next.click();
+});
+
+function syncGridCard(c) {
+	const v = voteOf(c);
+	c.el.classList.toggle('sc-decided-keep', v?.decision === 'keep');
+	c.el.classList.toggle('sc-decided-nope', v?.decision === 'nope');
+	c.el.classList.toggle('sc-decided-rethink', v?.decision === 'rethink');
+	c.gYes.setAttribute('aria-pressed', String(v?.decision === 'keep'));
+	c.gNo.setAttribute('aria-pressed', String(v?.decision === 'nope' || v?.decision === 'rethink'));
+	c.gnope.hidden = !(v && v.decision !== 'keep');
+	if (v && v.decision !== 'keep') {
+		const opts = altOptionsFor(c);
+		const pills = opts.map((opt) => {
+			const b = make('button', 'sc-alt-pill', opt); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = 'alt';
+			b.setAttribute('aria-checked', String(v.decision === 'nope' && v.choice === opt));
+			b.onclick = () => { haptic('selection'); v.decision = 'nope'; v.choice = opt; syncGridCard(c); updateGridBar(); };
+			return b;
+		});
+		const r = make('button', 'sc-alt-pill', 'Needs rethink'); r.type = 'button'; r.setAttribute('role', 'radio'); r.dataset.kind = 'rethink';
+		r.setAttribute('aria-checked', String(v.decision === 'rethink'));
+		r.onclick = () => { haptic('selection'); v.decision = 'rethink'; v.choice = 'Needs rethink'; syncGridCard(c); updateGridBar(); c.gnote.focus(); };
+		pills.push(r);
+		c.gpills.replaceChildren(...pills);
+		if (c.gnote.value !== v.note) c.gnote.value = v.note;
+	}
+}
+
+for (const c of cards) {
+	c.gYes.onclick = () => {
+		haptic('success');
+		const existing = voteOf(c);
+		if (existing) { existing.decision = 'keep'; existing.choice = c.title; existing.note = ''; }
+		else votes.push({ card: c, decision: 'keep', choice: c.title, note: '' });
+		syncGridCard(c); updateGridBar();
+	};
+	c.gNo.onclick = () => {
+		const existing = voteOf(c);
+		if (existing && existing.decision !== 'keep') return;
+		haptic('warning');
+		const defAlt = altOptionsFor(c)[0];
+		if (existing) { existing.decision = 'nope'; existing.choice = defAlt; }
+		else votes.push({ card: c, decision: 'nope', choice: defAlt, note: '' });
+		syncGridCard(c); updateGridBar();
+	};
+	c.gnote.oninput = () => { const v = voteOf(c); if (v) v.note = c.gnote.value; };
+}
+
+function updateGridBar() {
+	const decided = votes.length;
+	$('gstatus').textContent = `${decided} of ${cards.length} decided`;
+	$('keep-rec').hidden = decided === cards.length;
+	$('review').disabled = decided < cards.length;
+}
+$('keep-rec').onclick = () => {
+	haptic('success');
+	for (const c of cards) {
+		if (!voteOf(c)) votes.push({ card: c, decision: 'keep', choice: c.title, note: '' });
+		syncGridCard(c);
+	}
+	updateGridBar();
+};
+$('review').onclick = () => {
+	if (votes.length < cards.length) return;
+	reviewOpen = true;
+	draw();
+};
+
+function fitScene(c, availW) {
+	if (c.fluid) {
+		c.scene.style.width = '100%';
+		c.scene.style.height = 'auto';
+		c.scene.style.minHeight = c.fluidWindow ? c.sceneH + 'px' : '';
+		c.scene.style.transform = '';
+		c.stage.style.height = '';
+		return 1;
+	}
+	const k = Math.min(1, availW / c.w);
+	c.scene.style.width = c.w + 'px';
+	c.scene.style.height = c.sceneH + 'px';
+	c.scene.style.transform = k < 0.999 ? `scale(${k})` : '';
+	c.stage.style.height = Math.round(c.sceneH * k) + 'px';
+	return k;
+}
+
+const pose = (c, cardW, dx = 0, dy = 0, turn = 0, depth = 0) => {
+	const s = 1 - depth * .035;
+	const x = (slot.clientWidth - cardW * s) / 2;
+	const y = depth * 8 + c.el.offsetHeight * (1 - s);
 	c.el.style.transform = `translate(${x + dx}px, ${y + dy}px) scale(${s}) rotate(${turn}deg)`;
 };
 const stamp = (c, dx) => {
-	c.el.querySelector('.sc-keep').style.opacity = Math.max(0, Math.min(1, dx / 90));
-	c.el.querySelector('.sc-nope').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+	c.el.querySelector('.sc-keep').style.opacity = Math.max(0, Math.min(1, dx / 84));
+	c.el.querySelector('.sc-nope').style.opacity = Math.max(0, Math.min(1, -dx / 84));
 };
 
-/* Runs again whenever the frame changes size, so a frame that is hidden at load lays out when it appears. */
 function draw() {
-	const q = queue(), top = q[0];
-	const done = !top && !noting;
-	root.hidden = done; $('sum').hidden = !done;
+	const view = resolvedView();
+	shell.dataset.view = view;
+	for (const b of $('views').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.layout === view));
+
+	const q = queue(), dq = noting ? [noting.card, ...q] : q, top = dq[0];
+	const done = view === 'grid' ? reviewOpen : (!q.length && !noting);
+	root.hidden = done;
+	$('gbar').hidden = done || view !== 'grid';
+	$('sum').hidden = !done;
 	$('undo').disabled = !votes.length;
-	$('count').textContent = done ? '' : `${votes.length + (noting ? 0 : 1)} of ${cards.length}`;
-	$('hint').hidden = votes.length > 0;
+	$('undo2').textContent = view === 'grid' ? 'Back to grid' : 'Undo last';
+	$('count').textContent = done ? `${votes.length} decided` : view === 'grid' ? `${votes.length}/${cards.length}` : `${votes.length + (noting ? 0 : 1)} of ${cards.length}`;
 	if (done) return summary();
+
+	if (view === 'grid') {
+		note.hidden = true;
+		slot.classList.remove('sc-dim');
+		slot.style.height = '';
+		for (const c of cards) {
+			c.el.getAnimations().forEach((a) => a.cancel());
+			c.flying = false;
+			c.el.classList.remove('sc-top');
+			c.el.inert = false;
+			c.el.style.visibility = '';
+			c.el.style.zIndex = '';
+			c.el.style.width = '';
+			c.el.style.height = '';
+			c.el.style.transform = '';
+			stamp(c, 0);
+			const cardW = c.el.clientWidth || 300;
+			fitScene(c, cardW);
+			syncGridCard(c);
+			if (!c.placed) { swipeTags.place(c.scene); c.placed = true; }
+		}
+		updateGridBar();
+		return;
+	}
+
 	$('no').disabled = $('yes').disabled = !!noting;
-	note.hidden = !noting; slot.classList.toggle('sc-dim', !!noting);
+	note.hidden = !noting;
+	slot.classList.toggle('sc-dim', !!noting);
 	if (!slot.clientWidth) return;
-	const k = top ? fit(top) : 1;
-	if (top) { slot.style.height = top.h * k + 18 + 'px'; $('hint').style.top = top.h * k - 13 + 'px'; }
+
+	if (top) {
+		$('rail-title').textContent = top.title;
+		const alts = altOptionsFor(top);
+		$('rail-nope').textContent = alts.length > 1 ? `Fallback: ${alts.join(' · ')} (or rethink)` : `Fallback: ${top.nope}`;
+		$('dots').replaceChildren(...cards.map((c) => {
+			const d = make('span', 'sc-dot');
+			const v = voteOf(c);
+			if (v) d.classList.add(v.decision === 'keep' ? 'sc-d-keep' : v.decision === 'rethink' ? 'sc-d-rethink' : 'sc-d-nope');
+			else if (c === top) d.classList.add('sc-d-cur');
+			return d;
+		}));
+		renderRailVariants(noting ? null : top);
+		$('keys').textContent = noting
+			? (alts.length > 1 ? `1–${alts.length} Pick fallback · Enter Save · Esc Skip` : 'Enter Save · Esc Skip')
+			: (top.variants.length > 1 ? `← Nope · → Keep · 1–${top.variants.length} Option · Z Undo` : '← Nope · → Keep · Z Undo');
+	}
+
+	const maxCardW = view === 'split' ? slot.clientWidth : Math.min(slot.clientWidth, top ? (top.fluid ? slot.clientWidth : Math.max(top.w, 400)) : 440);
+	const cardW = Math.min(slot.clientWidth, maxCardW);
+	let topH = 380;
+	if (top) {
+		top.el.style.width = cardW + 'px';
+		top.el.style.height = 'auto';
+		fitScene(top, cardW - 2);
+		topH = top.el.offsetHeight;
+	}
 	for (const c of cards) {
-		const d = q.indexOf(c);
+		const d = dq.indexOf(c);
 		c.el.classList.toggle('sc-top', d === 0);
 		c.el.inert = d !== 0 || !!noting;
 		if (d < 0 || d > 2) { if (!c.flying) c.el.style.visibility = 'hidden'; continue; }
-		c.el.style.visibility = ''; c.el.style.zIndex = 10 - d;
-		c.el.style.width = top.w + 'px'; c.el.style.height = top.h + 'px';
-		stamp(c, 0); pose(c, k, 0, 0, 0, d);
+		c.el.style.visibility = '';
+		c.el.style.zIndex = 10 - d;
+		c.el.style.width = cardW + 'px';
+		if (d === 0) {
+			c.el.style.height = 'auto';
+		} else {
+			fitScene(c, cardW - 2);
+			c.el.style.height = topH + 'px';
+		}
+		stamp(c, 0);
+		pose(c, cardW, 0, 0, 0, d);
 	}
+	const peek = Math.min(2, Math.max(0, dq.length - 1)) * 8;
+	slot.style.height = topH + peek + 4 + 'px';
 	if (top && !top.live && !top.placed) { swipeTags.place(top.scene); top.placed = true; }
 }
-/* A live demo can move things, so its labels hide while anything moves and are placed again once it settles. */
-let still = 0;
+
+/* Re-place tags on live demos once settled */
 function watch() {
 	requestAnimationFrame(watch);
-	const c = queue()[0];
-	if (!c?.live || drag || noting || !slot.clientWidth || c.el.getAnimations().length) return;
-	const now = JSON.stringify([swipeTags.busy(c.scene), swipeTags.marks(c.scene)], (k, v) => typeof v === 'number' ? Math.round(v) : v);
-	const layer = c.scene.querySelector('.sc-tags');
-	if (now !== c.seen) { c.seen = now; still = 0; if (layer) layer.style.opacity = 0; }
-	else if (++still === 3) swipeTags.place(c.scene);
+	if (!$('sum').hidden || drag || noting || !slot.clientWidth) return;
+	const targets = resolvedView() === 'grid' ? cards.filter((c) => c.live) : [queue()[0]].filter((c) => c?.live);
+	for (const c of targets) {
+		if (c.el.getAnimations().length || c.scene.querySelector('.sc-lift')) continue;
+		const now = JSON.stringify([swipeTags.busy(c.scene), swipeTags.marks(c.scene)], (k, v) => typeof v === 'number' ? Math.round(v) : v);
+		const layer = c.scene.querySelector('.sc-tags');
+		if (now !== c.seen) { c.seen = now; c.still = 0; if (layer) layer.style.opacity = 0; }
+		else if (++c.still === 3) swipeTags.place(c.scene);
+	}
 }
-function vote(keep) {
-	const c = queue()[0];
-	if (!c || noting) return;
-	setLive(null);
-	const v = { card: c, keep, note: '' };
-	votes.push(v);
+
+function flyOut(c, v, keep) {
 	c.flying = true;
 	stamp(c, keep ? 90 : -90);
 	c.el.classList.remove('sc-ease');
 	c.el.style.zIndex = 20;
 	const from = c.el.style.transform;
-	pose(c, fit(c), (keep ? 1 : -1) * (slot.clientWidth + 80), 30, keep ? 18 : -18);
-	const fly = c.el.animate([{ transform: from }, { transform: c.el.style.transform }], { duration: calm ? 0 : 260, easing: 'ease-in' });
+	pose(c, c.el.offsetWidth, (keep ? 1 : -1) * (slot.clientWidth + 80), 24, keep ? 14 : -14);
+	const fly = c.el.animate([{ transform: from }, { transform: c.el.style.transform }], { duration: calm ? 0 : 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
 	fly.onfinish = () => { c.flying = false; if (votes.includes(v)) c.el.style.visibility = 'hidden'; };
-	if (!keep) { noting = v; why.value = ''; $('ask').textContent = `What didn’t you like about “${c.title}”?`; }
+}
+
+function vote(keep) {
+	const c = queue()[0];
+	if (!c || noting) return;
+	setLive(null);
+	haptic(keep ? 'success' : 'warning');
+	const defAlt = altOptionsFor(c)[0];
+	const v = { card: c, decision: keep ? 'keep' : 'nope', choice: keep ? c.title : defAlt, note: '' };
+	votes.push(v);
+	if (keep) {
+		flyOut(c, v, true);
+	} else {
+		noting = v;
+		why.value = '';
+		$('ask').textContent = `Instead of “${c.title}”:`;
+		altsBox.dataset.card = '';
+		renderNopePills(v);
+	}
 	draw();
 	if (!keep) why.focus({ preventScroll: true });
 }
+
 function closeNote(save) {
 	if (!noting) return;
-	noting.note = save ? why.value.trim() : '';
-	noting = null; why.blur(); draw();
+	const v = noting;
+	v.note = save ? why.value.trim() : '';
+	noting = null; why.blur();
+	if (resolvedView() !== 'grid') flyOut(v.card, v, false);
+	draw();
 }
+
 function undo() {
-	if (!votes.length || sent) return;
+	if (sent) return;
+	if (reviewOpen) { reviewOpen = false; $('msg').textContent = ''; $('copy').hidden = true; draw(); return; }
+	if (!votes.length) return;
 	noting = null;
 	const c = votes.pop().card;
 	c.el.getAnimations().forEach((a) => a.cancel());
@@ -285,31 +777,36 @@ function undo() {
 	setLive(null); draw();
 }
 
-/* Swipe. Anything inside data-live belongs to the demo. */
-const INSIDE = '[data-live], button, a, input, textarea, select';
+/* Pointer swipe on stack/split */
+const INSIDE = '[data-live], button, a, input, textarea, select, summary, details';
 slot.addEventListener('pointerdown', (e) => {
+	if (resolvedView() === 'grid') return;
 	const c = queue()[0];
 	if (e.button || noting || !c || !c.el.contains(e.target) || e.target.closest(INSIDE)) return;
 	drag = { c, id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0 };
+	crossed = false;
 	c.el.classList.remove('sc-ease');
 	slot.setPointerCapture(e.pointerId);
 });
 slot.addEventListener('pointermove', (e) => {
 	if (!drag || e.pointerId !== drag.id) return;
 	drag.dx = e.clientX - drag.x;
-	pose(drag.c, fit(drag.c), drag.dx, (e.clientY - drag.y) * .3, drag.dx / 20);
+	const nowCrossed = Math.abs(drag.dx) > 84;
+	if (nowCrossed && !crossed) { crossed = true; haptic('selection'); }
+	else if (!nowCrossed && crossed) crossed = false;
+	pose(drag.c, drag.c.el.offsetWidth, drag.dx, (e.clientY - drag.y) * .25, drag.dx / 24);
 	stamp(drag.c, drag.dx);
 });
 const drop = (e) => {
 	if (!drag || e.pointerId !== drag.id) return;
-	const { c, dx, t } = drag; drag = null;
-	if (e.type === 'pointerup' && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && Math.abs(dx) / (e.timeStamp - t) > .5))) return vote(dx > 0);
+	const { c, dx, t } = drag; drag = null; crossed = false;
+	if (e.type === 'pointerup' && (Math.abs(dx) > 84 || (Math.abs(dx) > 35 && Math.abs(dx) / (e.timeStamp - t) > .5))) return vote(dx > 0);
 	c.el.classList.add('sc-ease'); draw();
 };
 slot.addEventListener('pointerup', drop);
 slot.addEventListener('pointercancel', drop);
 
-/* A demo keeps the keyboard from the first touch until a press outside it. */
+/* Keyboard handling */
 function setLive(el) {
 	if (live === el) return;
 	live?.classList.remove('sc-on');
@@ -319,23 +816,48 @@ function setLive(el) {
 document.addEventListener('pointerdown', (e) => setLive(e.target.closest('[data-live]')), true);
 document.addEventListener('focusin', (e) => setLive(e.target.closest('[data-live]')));
 addEventListener('keydown', (e) => {
+	const pickAlt = () => {
+		if (e.ctrlKey || e.metaKey || e.altKey || !noting) return false;
+		const num = Number(e.key);
+		const opts = altOptionsFor(noting.card);
+		if (opts.length > 1 && num >= 1 && num <= opts.length) {
+			e.preventDefault();
+			haptic('selection');
+			noting.decision = 'nope'; noting.choice = opts[num - 1];
+			syncNopePills(noting);
+			return true;
+		}
+		return false;
+	};
 	if (e.target === why) {
-		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); }
-		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); closeNote(true); }
+		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); return; }
+		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); closeNote(true); return; }
+		if (!why.value) pickAlt();
 		return;
 	}
-	if (noting && e.key === 'Escape') return closeNote(false);
-	if (live || noting || e.altKey || e.target.closest?.('textarea, input')) return;
+	if (noting) {
+		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); return; }
+		if (e.key === 'Enter' && !e.isComposing && e.target.id !== 'sc-skip') { e.preventDefault(); closeNote(true); return; }
+		pickAlt();
+		return;
+	}
+	if (resolvedView() === 'grid' || live || e.altKey || e.target.closest?.('textarea, input')) return;
 	const z = e.key.toLowerCase() === 'z';
 	if ((e.ctrlKey || e.metaKey) && !z) return;
+	const top = queue()[0];
+	const num = Number(e.key);
+	if (top && top.variants.length > 1 && num >= 1 && num <= top.variants.length) {
+		e.preventDefault(); haptic('selection'); top.setVariant(top.variants[num - 1].name); return;
+	}
 	if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) vote(e.key === 'ArrowRight'); }
 	else if (z || e.key === 'Backspace') { e.preventDefault(); undo(); }
 });
-$('no').onclick = () => vote(false); $('yes').onclick = () => vote(true);
+
+$('no').onclick = () => vote(false);
+$('yes').onclick = () => vote(true);
 $('undo').onclick = $('undo2').onclick = undo;
 $('skip').onclick = () => closeNote(false);
 note.onsubmit = (e) => { e.preventDefault(); closeNote(true); };
-note.addEventListener('click', (e) => { if (e.target.closest('.sc-main')) { e.preventDefault(); closeNote(true); } });
 
 /* data-tune sliders and data-sortable lists */
 for (const input of slot.querySelectorAll('input[data-tune]')) {
@@ -347,11 +869,11 @@ for (const list of slot.querySelectorAll('[data-sortable]')) list.addEventListen
 	const item = [...list.children].find((x) => x.contains(e.target));
 	if (e.button || !item || (list.dataset.handle && !e.target.closest(list.dataset.handle))) return;
 	e.preventDefault(); list.setPointerCapture(e.pointerId);
-	const r0 = item.getBoundingClientRect(), s = r0.height / item.offsetHeight, grab = e.clientY - r0.top;
+	const r0 = item.getBoundingClientRect(), s = r0.height / (item.offsetHeight || 1), grab = e.clientY - r0.top;
 	const top = (x) => x.getBoundingClientRect().top;
 	const swap = (sib, move) => {
 		const was = top(sib); move();
-		if (!calm) sib.animate([{ transform: `translateY(${(was - top(sib)) / s}px)` }, { transform: 'none' }], 150);
+		if (!calm) sib.animate([{ transform: `translateY(${(was - top(sib)) / s}px)` }, { transform: 'none' }], 140);
 	};
 	item.classList.add('sc-lift');
 	const move = (ev) => {
@@ -373,21 +895,67 @@ for (const list of slot.querySelectorAll('[data-sortable]')) list.addEventListen
 });
 
 /* Summary and Submit */
-const tuned = (c) => [...c.el.querySelectorAll('input[data-tune]')].map((i) => ` (${i.dataset.tune}: ${i.value}${i.dataset.unit || ''})`).join('');
+const inHidden = (el, stop) => { for (let p = el; p && p !== stop; p = p.parentElement) if (p.hidden) return true; return false; };
+const tuned = (c) => [...c.el.querySelectorAll('input[data-tune]')].filter((i) => !inHidden(i, c.el)).map((i) => ` (${i.dataset.tune}: ${i.value}${i.dataset.unit || ''})`).join('');
+const variantTag = (v) => v.card.variants.length > 1 && v.card.activeVariant ? ` [variant: ${v.card.activeVariant}]` : '';
+const orderedVotes = () => cards.map((c) => voteOf(c)).filter(Boolean);
+
 function summary() {
-	$('list').replaceChildren(...votes.map((v) => {
-		const li = make('li', ''), mark = make('i', '', v.keep ? '♥' : '✕'), body = make('div', '', (v.keep ? v.card.title : v.card.nope) + tuned(v.card));
-		mark.style.color = v.keep ? '#12b365' : '#f0283f';
-		if (!v.keep) {
-			const t = make('textarea', ''); t.rows = 1; t.value = v.note; t.placeholder = 'What didn’t you like?'; t.setAttribute('aria-label', 'Note on: ' + v.card.title);
+	const items = orderedVotes();
+	$('list').replaceChildren(...items.map((v) => {
+		const li = make('li', '');
+		const mark = make('i', '', v.decision === 'keep' ? '✓' : v.decision === 'rethink' ? '?' : '✕');
+		mark.style.color = v.decision === 'keep' ? 'var(--sc-ok)' : v.decision === 'rethink' ? 'var(--sc-warn)' : 'var(--sc-bad)';
+		const body = make('div', '');
+		if (v.decision === 'keep') {
+			body.append(make('div', 'sc-sum-title', `${v.card.title}${variantTag(v)}${tuned(v.card)}`));
+		} else {
+			const headEl = make('div', 'sc-sum-title', '');
+			const updateHead = () => {
+				mark.textContent = v.decision === 'rethink' ? '?' : '✕';
+				mark.style.color = v.decision === 'rethink' ? 'var(--sc-warn)' : 'var(--sc-bad)';
+				headEl.textContent = v.decision === 'rethink'
+					? `Needs rethink: ${v.card.title} (do not build fallback)`
+					: `${v.choice}${tuned(v.card)}`;
+			};
+			updateHead();
+			body.append(headEl, make('div', 'sc-sum-sub', `Rejected: ${v.card.title}`));
+			const pills = make('div', 'sc-sum-pills');
+			pills.setAttribute('role', 'radiogroup');
+			pills.setAttribute('aria-label', 'Choose alternative for ' + v.card.title);
+			const syncPills = () => {
+				for (const b of pills.querySelectorAll('button')) {
+					const active = b.dataset.kind === 'rethink' ? v.decision === 'rethink' : (v.decision === 'nope' && v.choice === b.dataset.val);
+					b.setAttribute('aria-checked', String(active));
+				}
+			};
+			for (const opt of altOptionsFor(v.card)) {
+				const b = make('button', 'sc-alt-pill', opt); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = 'alt'; b.dataset.val = opt;
+				b.onclick = () => { v.decision = 'nope'; v.choice = opt; updateHead(); syncPills(); };
+				pills.append(b);
+			}
+			const rb = make('button', 'sc-alt-pill', 'Needs rethink'); rb.type = 'button'; rb.setAttribute('role', 'radio'); rb.dataset.kind = 'rethink'; rb.dataset.val = 'Needs rethink';
+			rb.onclick = () => { v.decision = 'rethink'; v.choice = 'Needs rethink'; updateHead(); syncPills(); };
+			pills.append(rb);
+			syncPills();
+			body.append(pills);
+			const t = make('textarea', ''); t.rows = 1; t.value = v.note; t.placeholder = 'Optional note…'; t.setAttribute('aria-label', 'Note on: ' + v.card.title);
 			t.oninput = () => { v.note = t.value; };
 			body.append(t);
 		}
-		li.append(mark, body); return li;
+		li.append(mark, body);
+		return li;
 	}));
 }
-const text = () => ['Swipe review: ' + $('title').textContent, ...votes.map((v) => v.keep ? `- KEEP: ${v.card.title}${tuned(v.card)}` : `- NOPE to "${v.card.title}"${tuned(v.card)}. Instead: ${v.card.nope}${v.note.trim() ? `. Note: ${v.note.trim()}` : ''}`)].join('\n');
-/* A page host that can message the agent defines window.sendToAgent. Otherwise deck.mjs review puts an address in the page and waits for the choices. */
+
+const text = () => ['Swipe review: ' + $('title').textContent, ...orderedVotes().map((v) => {
+	const extra = `${variantTag(v)}${tuned(v.card)}`;
+	const noteTxt = v.note.trim() ? `. Note: ${v.note.trim()}` : '';
+	if (v.decision === 'keep') return `- KEEP: ${v.card.title}${extra}`;
+	if (v.decision === 'rethink') return `- RETHINK: "${v.card.title}"${extra} (do not build fallback)${noteTxt}`;
+	return `- NOPE to "${v.card.title}"${extra}. Instead: ${v.choice}${noteTxt}`;
+})].join('\n');
+
 const reply = document.querySelector('meta[name="sc-reply"]')?.content;
 const viaReview = async (t) => { const r = await fetch(reply, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t }); if (!r.ok) throw new Error(r.status); };
 const viaParent = (t) => new Promise((ok, no) => {
@@ -399,6 +967,7 @@ const viaParent = (t) => new Promise((ok, no) => {
 	addEventListener('message', on);
 	parent.postMessage({ jsonrpc: '2.0', id, method: 'ui/message', params: { role: 'user', content: [{ type: 'text', text: t }] } }, '*');
 });
+
 $('send').onclick = async () => {
 	const t = text(), amp = window.amp, direct = window.sendToAgent || (reply && viaReview); $('send').disabled = true;
 	try {
@@ -415,9 +984,17 @@ $('copy').onclick = async () => {
 	}
 	$('msg').textContent = ok ? 'Copied.' : 'Select the text and copy it.';
 };
-new ResizeObserver(draw).observe($('head'));
+
+const ro = new ResizeObserver((entries) => {
+	if (drag || !$('sum').hidden) return;
+	if (entries.some((e) => e.target === shell)) for (const c of cards) c.placed = false;
+	draw();
+});
+ro.observe(shell);
+for (const c of cards) if (c.fluid) ro.observe(c.scene);
 draw(); watch();
 addEventListener('load', () => { for (const c of cards) c.placed = false; draw(); });
 }
 </script>
 {{SCRIPTS}}
+</html>
