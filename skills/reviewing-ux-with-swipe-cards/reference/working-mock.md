@@ -1,6 +1,6 @@
 # Building a working mock in Amp
 
-The user tries the change in your reply before you build it. A picture or a looping clip of the change does not count: they must be able to do the thing themselves.
+Use a working mock only when the user genuinely needs to try a multi-step flow, drag/type/filter across real controls, or test a major redesign before you build it. If discrete decisions, copy, layout, or single-component interactive cards can settle it, go back to `SKILL.md` and build a swipe deck instead. A picture or a looping clip of the flow does not count here: the user must be able to run the flow themselves.
 
 1. Load `creating-artifacts` and read its `reference/views.md` and `reference/ui-explorations.md`. They cover the frame, layout and publishing.
 2. Build one self-contained HTML page in the app's own colours, type and copy, taken from its code when you have it. Use believable content.
@@ -10,7 +10,7 @@ The user tries the change in your reply before you build it. A picture or a loop
 6. Open the page in a browser and use it as the user would: every control, every version, and at 360px wide. Fix what breaks.
 7. Publish it with `kind: "visual"` and embed it in your reply as `![Name](URL)`. Say in one or two sentences what to try and what you assumed, and that no production UI gets built until they answer.
 
-When feedback arrives, change the same artifact and ask again. Once they approve a version, build it faithfully. If small details are left that a picture can settle, use a swipe deck for those.
+When feedback arrives, change the same artifact and ask again. Once they approve a version, build it faithfully. If discrete details remain (look, copy, spacing, or single-component options), settle those with a swipe deck.
 
 ## Button code
 

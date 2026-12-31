@@ -1,18 +1,18 @@
 ---
 name: reviewing-ux-with-swipe-cards
-description: Gets the user's sign-off on a UX change before production UI is written, with a Tinder-style deck of swipe cards or, in Amp, a working inline mock for major changes. Use before building or changing any user-facing UI, or when asked for a UX review, design options, mockups to choose between, or sign-off on a look, layout, animation or interaction. Not for backend work, bug fixes that restore the intended look, or QA of a finished app.
+description: Gets the user's sign-off on a UX change before production UI is written, defaulting to a script-built Tinder-style swipe deck (with stills, clips, or interactive live demos) and using a working inline mock in Amp only for multi-step flows, drag/type/filter, or major redesigns. Use before building or changing any user-facing UI, or when asked for a UX review, design options, mockups to choose between, or sign-off on a look, layout, animation or interaction. Not for backend work, bug fixes that restore the intended look, or QA of a finished app.
 ---
 
 # Reviewing UX with swipe cards
 
-## Choose a deck or a working mock
+## Choose a swipe deck or a working mock
 
-If you have Amp's `artifact` tool, choose by what the user needs in order to decide:
+Default to a script-built swipe deck. Use a working mock in Amp only when the user must try the whole interaction to decide:
 
-- **They need to try it: build a working mock.** This covers a new screen or flow, a redesign, several parts that work together, and any change to how people do something, such as dragging, navigating, filtering, editing, or opening and closing a panel. Read `reference/working-mock.md` and follow it instead of the steps below.
-- **A picture settles it: build a swipe deck.** This covers small changes, such as wording, an icon, a colour, spacing, or where one button sits.
+- **Choosing between discrete changes, fixes, copy, layout, or visual options: build a swipe deck.** This is the default, including when cards need a local interaction (toggling a state, hovering, dragging a list, tuning a slider, or comparing before and after inside `data-live`). Never hand-write a deck or swap a deck for a list, screenshots, or a clip.
+- **Trying a multi-step flow, dragging/typing/filtering across real controls, or testing a major redesign: build a working mock.** Use this only when you have Amp's `artifact` tool and the pieces interact across steps or screens in a way independent cards cannot settle. Read `reference/working-mock.md` and follow it instead of the steps below.
 
-When a change has both, build the mock. Without the `artifact` tool, build a deck.
+When a change mixes discrete decisions with local interactions, stay in a swipe deck and put each interaction in a `data-live` card. Without the `artifact` tool, always build a swipe deck.
 
 ## Build a deck
 
@@ -73,7 +73,8 @@ If you work on a different computer from the user and none of these reach them, 
 
 ## Draw the scene
 
-- Show the real app when you can run it: screenshot it and use the image. Otherwise draw it in HTML with believable content, in the app's own colours. Use `painter`, if you have it, for illustrations and icons.
+- Give each card `creating-artifacts`-grade visual clarity: quiet, crisp layout, real copy from the app, one clear focus per scene, and legible type and contrast at 360px. Use the app's own colours and proportions from its code, with explicit CSS fallbacks for any Amp tokens so decks render cleanly outside Amp too.
+- Show the real app when you can run it: screenshot it and use the image. Otherwise draw it in HTML or inline SVG with believable content, in the app's own colours. Use `painter`, if you have it, for illustrations and icons.
 - Every card gets a colourful backdrop. `class="window"` floats an app window on it. Fill the window; do not leave most of it blank. An `<img>` placed directly in the section fills the scene edge to edge.
 - Crop in until the part being voted on is large. A whole page at thumbnail size cannot be judged.
 - Put `data-vote="Short label"` on the element being voted on. It gets a yellow outline and label, and the rest dims. Add `data-dim="off"` when dimming would mislead, such as a vote about the page background, or on a live demo.
@@ -83,19 +84,22 @@ If you work on a different computer from the user and none of these reach them, 
 
 ## Choose still, clip or live demo
 
+Prefer an interactive `data-live` visualisation inside a card whenever trying a toggle, state, hover, drag, or parameter helps the user judge that single decision; a card with an interaction stays in the swipe deck instead of forcing a full working mock.
+
 | The vote is about | Use |
 |---|---|
-| How it looks: layout, copy, colour, icons | A still. This is the default. |
-| Motion you only watch: a slide-in, a loading state | A looping clip |
-| How it responds to you: drag, hover, typing, resizing | A live demo |
-| A value worth tuning: speed, spacing, size | A live demo with one slider |
+| How it looks: layout, copy, colour, icons | A still (or a `data-live` toggle between states when switching in place is clearer) |
+| Motion you only watch: a slide-in, a loading state | A looping clip, or a `data-live` replayable demo |
+| How one component responds: toggleable states, hover/focus, tabs, expand/collapse, reorder, typing, resizing | A `data-live` interactive card |
+| A value worth tuning: timing, spacing, density, size | A `data-live` card with one slider (`data-tune`) |
 
 Clip: write the scene with CSS `@keyframes … infinite`, including a pause at each end, then run `node <skill>/scripts/deck.mjs record scene.html slide.webp --size 400x388 --ms 2400`. Use the result as `<img src="slide.webp">`. Its classes and `data-vote` work in the recorded scene too.
 
-Live demo: put the working part in an element with `data-live`. Dragging in it never swipes the card, and arrow keys stay with it until a click outside. One interaction per card, and the card must make sense before anyone touches it.
+Live demo: put the interactive part in an element with `data-live` (and `data-dim="off"` on its `data-vote` element). Dragging, clicking buttons, or toggling inside `data-live` never swipes the card, and arrow keys stay with it until a click outside. Keep each card to one focused interaction, make it readable at rest before anyone touches it, and re-render state cleanly in place (no layout jumps or clipped controls at 360px).
 
-- Reorderable list: `<div data-live data-sortable data-handle=".grip">` with the rows as direct children. Leave out `data-handle` to drag anywhere on a row. No script needed.
-- Slider: `<label class="tune">Slide time<input type="range" min="100" max="500" step="20" value="240" data-tune="Slide time" data-unit=" ms"></label>` inside `data-live`. The chosen value goes in the Submit text, so leave numbers out of the title: "Size the illustration to the height you set". Listen for `input` and replay the effect so the change is visible.
-- Anything else: add a `<script>{ … }</script>` after the cards.
+- **Toggleable states / before-after / interactive visualisations**: put compact state buttons or segmented switches inside `data-live` (such as Proposed vs Today, Default vs Empty/Error, or Collapsed vs Open) and update the scene via a small `<script>{ … }</script>` after the cards.
+- **Reorderable list**: `<div data-live data-sortable data-handle=".grip">` with the rows as direct children. Leave out `data-handle` to drag anywhere on a row. No script needed.
+- **Slider**: `<label class="tune">Slide time<input type="range" min="100" max="500" step="20" value="240" data-tune="Slide time" data-unit=" ms"></label>` inside `data-live`. The chosen value goes in the Submit text, so leave numbers out of the title: "Size the illustration to the height you set". Listen for `input` and update or replay the effect so the change is visible immediately.
+- **Custom interaction**: add a block-scoped `<script>{ … }</script>` after the cards (block scope prevents collisions with browser globals).
 
-Outside Amp, build a full clickable prototype only when the decision needs a walk through a whole flow, and say why.
+Outside Amp, build a full clickable prototype only when the decision needs a walk through a whole multi-step flow, and say why.
