@@ -33,7 +33,7 @@ You write only the cards. The bundled engine supplies the quiet Amp-native chrom
 Use the first that fits your tools. Never paste the cards into your reply instead.
 
 - **You have a `swipe_review_show` tool**, from the OpenCode plugin (`tools.rune.swipe_review_show({ path })`). Build the deck inside the project folder, call the tool with its path, and copy the code block it returns into your reply unchanged. The deck appears there. End your turn: Submit sends the choices as the user's next message.
-- **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` (or `kind: "pages"` when built with `--mode page`) and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
+- **You have Amp's `artifact` tool.** Publish `deck.html` with `kind: "visual"` (or `kind: "pages"` when built with `--mode page` if the `artifact` tool offers `pages`, otherwise `kind: "visual"`) and `content_path`, and embed it in your reply as `![Name](URL)`. Submit puts the choices in the message box.
 - **You have a browser the user can see inside your app**, such as `tools.browser` in OpenCode Desktop. Run `node <skill>/scripts/deck.mjs review deck.html --open no` as a background command, then open the address it prints in a new tab: `tools.browser.tabs.open({ url })`. In OpenCode Desktop, also offer the plugin, as described below.
 - **Anything else with a shell.** Run `node <skill>/scripts/deck.mjs review deck.html` as a background command. It opens the user's own browser.
 
@@ -68,7 +68,7 @@ If you work on a different computer from the user and none of these reach them, 
 
 - `data-title` says what gets built on Keep, as a statement. `data-nope` says the default fallback on Nope. "Fill the width on phones" with "keep the centred dialog" is clear. "On phones, keep the centred dialog?" is not, because Keep meant the other option.
 - Optional `data-alts="opt A | opt B | opt C"` supplies named fallback pills in the Nope sheet (pressing Nope also always offers **Needs rethink**, which emits `- RETHINK` so rejecting a card never forces the fallback).
-- For 2–4 visual variants on one card (such as icon styles, palettes, or architecture diagrams), add sibling `<div data-variant="Label">` panels inside the card. The engine adds a variant switcher (`1`–`4` keys) and appends `[variant: Label]` to Keep.
+- For 2–4 visual variants on one card (such as icon styles, palettes, or architecture diagrams), add sibling `<div data-variant="Label">` panels as direct children of the `<section>`, `.stage`, or `.window` (deeper ones do not get a switcher). The engine adds a variant switcher (`1`–`4` keys) and appends `[variant: Label]` to the card's result.
 - Keep is always your recommendation. For A versus B, make A the title and B the nope.
 - `data-size` is `fluid` (recommended for responsive cards, charts, diagrams, or diff proofs, since it reflows via CSS container queries instead of shrinking text on phones) or `WxH` (up to `720x540` in `visual` mode, `960x680` in `page` mode; `112px` of the declared height is reserved for chrome, so `400x500` gives a `400x388` scene). The caption sits cleanly below the scene (or in the side rail in Split view) rather than covering the scene.
 - The user votes on every card, even after a Nope, so each one must make sense without the others.

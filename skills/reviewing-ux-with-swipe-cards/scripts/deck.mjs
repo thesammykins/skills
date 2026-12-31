@@ -133,7 +133,7 @@ const INSPECT = `(() => {
 	for (const e of scene.querySelectorAll('.sc-tag')) { const a = rel(e.getBoundingClientRect()); if (busy.some((q) => Math.min(a.r, q.r) - Math.max(a.l, q.l) > .5 && Math.min(a.b, q.b) - Math.max(a.t, q.t) > .5)) covered.push(e.textContent); }
 	const cap = top.querySelector('.sc-cap'), capVisible = cap && cap.checkVisibility({ opacityProperty: true });
 	const capOver = capVisible ? cap.scrollHeight > cap.clientHeight + 2 : false;
-	return { title: top.dataset.title, view: d.getElementById('sc').dataset.view, variants: [...top.querySelectorAll('.sc-vbar button')].map((b) => b.dataset.v), geo: texts.map((t) => [t.t, Math.round(t.x), Math.round(t.y)]), piles, votes, covered, capOver, height: d.getElementById('sc').offsetHeight, wide: d.documentElement.scrollWidth - w.innerWidth, area: S.width * S.height, empty: !scene.querySelector('img, svg, canvas, video') && !texts.some((t) => scene.contains(t.el)), alt: !!top.querySelector('[data-alt], [data-live], [data-variant], .sc-scene img'), tuned: !!top.querySelector('[data-tune]'), controls: [...top.querySelectorAll('input, [data-sortable]')].filter((e) => !e.closest('[data-live]') && !e.closest('.sc-gfoot')).length };
+	return { title: top.dataset.title, view: d.getElementById('sc').dataset.view, variants: [...top.querySelectorAll('.sc-vbar button')].map((b) => b.dataset.v), geo: texts.map((t) => [t.t, Math.round(t.x), Math.round(t.y)]), piles, votes, covered, capOver, height: d.getElementById('sc').offsetHeight, wide: Math.max(d.documentElement.scrollWidth - w.innerWidth, scene.scrollWidth - scene.clientWidth), area: S.width * S.height, empty: !scene.querySelector('img, svg, canvas, video') && !texts.some((t) => scene.contains(t.el)), alt: !!top.querySelector('[data-alt], [data-live], [data-variant], .sc-scene img'), tuned: !!top.querySelector('[data-tune]'), controls: [...top.querySelectorAll('input, [data-sortable]')].filter((e) => !e.closest('[data-live]') && !e.closest('.sc-gfoot')).length };
 })()`;
 
 async function build(src, out, opt = {}) {
@@ -152,6 +152,13 @@ async function build(src, out, opt = {}) {
 		await withPage(async ({ send, run, size, shot, errors }) => {
 			const seen = {};
 			for (const [m, width] of [['shown', deskW], ['hidden', deskW], ['phone', 360]]) {
+				const snap = async (file) => {
+					const h = Math.min(4000, Math.max(400, (await run(`document.getElementById('f').contentDocument.getElementById('sc').offsetHeight`)) || 760));
+					await size(width, h, 2);
+					await run(`document.getElementById('f').style.height = '${h}px'`);
+					await sleep(60);
+					await shot(file);
+				};
 				await size(width, 760, 2);
 				await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }); await sleep(300);
 				await run(`new Promise(r => { const f = document.getElementById('f'); f.style.display = '${m === 'hidden' ? 'none' : 'block'}'; f.onload = () => setTimeout(r, 400); f.src = '/deck'; })`);
@@ -160,7 +167,7 @@ async function build(src, out, opt = {}) {
 				if (initialView === 'grid') {
 					const wide = await run(`document.getElementById('f').contentDocument.documentElement.scrollWidth - document.getElementById('f').contentWindow.innerWidth`);
 					if (wide > 1) found.add(`Grid view scrolls sideways at ${width}px wide.`);
-					if (m === 'shown') await shot(path.join(shots, 'grid.png'));
+					if (m === 'shown') await snap(path.join(shots, 'grid.png'));
 					await run(`document.getElementById('f').contentDocument.querySelector('#sc-views button[data-layout="split"]')?.click()`); await sleep(300);
 				}
 				seen[m] = [];
@@ -169,7 +176,7 @@ async function build(src, out, opt = {}) {
 					seen[m].push(c);
 					const at = `Card ${i + 1} "${c.title}"`;
 					if (m === 'shown') {
-						await shot(path.join(shots, `card${i + 1}.png`));
+						await snap(path.join(shots, `card${i + 1}.png`));
 						if (!c.votes.length) found.add(`${at}: mark the element being voted on with data-vote="Short label".`);
 						for (const v of c.votes) {
 							if (!v.size || !v.inside) found.add(`${at}: "${v.name}" is outside the visible part of the card.`);
@@ -189,15 +196,16 @@ async function build(src, out, opt = {}) {
 						const was = seen.shown[i], moved = was.geo.filter((g, n) => !c.geo[n] || Math.abs(c.geo[n][1] - g[1]) > 4 || Math.abs(c.geo[n][2] - g[2]) > 4).length;
 						if (moved) found.add(`${at}: ${moved} pieces of text land in a different place when the frame is hidden at load. Do not measure elements at load; use normal CSS layout.`);
 					}
-					if (m === 'shown' && c.variants.length > 1) {
+					if (m !== 'hidden' && c.variants.length > 1) {
 						for (let vi = 1; vi < c.variants.length; vi++) {
 							const vname = c.variants[vi];
 							await run(`(() => { const d = document.getElementById('f').contentDocument, v = ${JSON.stringify(vname)}; const b = [...d.querySelectorAll('#sc-rail-variants button, .sc-top .sc-vbar button')].find((x) => x.dataset.v === v); b?.click(); })()`);
 							await sleep(250);
 							const vc = await run(INSPECT);
 							if (vc) {
-								await shot(path.join(shots, `card${i + 1}-v${vi + 1}.png`));
+								if (m === 'shown') await snap(path.join(shots, `card${i + 1}-v${vi + 1}.png`));
 								const vat = `${at} [${vname}]`;
+								if (m === 'shown' && !vc.votes.length) found.add(`${vat}: mark the element being voted on with data-vote="Short label".`);
 								for (const v of vc.votes) if (!v.size || !v.inside) found.add(`${vat}: "${v.name}" is outside the visible part of the card.`);
 								if (vc.votes.length > 1) found.add(`${vat}: use one data-vote per variant panel.`);
 								if (vc.height > maxH) found.add(`${vat}: the deck is ${vc.height}px tall at ${width}px wide. The limit is ${maxH}.`);
@@ -209,7 +217,7 @@ async function build(src, out, opt = {}) {
 					}
 					await run(`document.getElementById('f').contentDocument.getElementById('sc-yes').click()`); await sleep(420);
 				}
-				if (m === 'shown') await shot(path.join(shots, 'summary.png'));
+				if (m === 'shown') await snap(path.join(shots, 'summary.png'));
 			}
 			for (const e of errors) found.add('Script error: ' + e.split('\n')[0]);
 			if (seen.shown.length !== count) found.add(`Only ${seen.shown.length} of ${count} cards appeared.`);
@@ -281,5 +289,5 @@ const [cmd, src, ...more] = process.argv.slice(2), [out, ...rest] = cmd === 'rev
 if (cmd === '--help' || cmd === '-h') { console.log(HELP); process.exit(0); }
 if (!['build', 'review', 'record'].includes(cmd) || !src || (!out && cmd !== 'review')) fail(HELP);
 if (!fs.existsSync(src)) fail(`No such file: ${src}`);
-const opt = {}; for (let i = 0; i < rest.length; i += 2) opt[rest[i].replace(/^--/, '')] = rest[i + 1];
+const opt = {}; for (let i = 0; i < rest.length; i += 2) { if (!/^--[a-z-]+$/.test(rest[i]) || rest[i + 1] === undefined) fail(HELP); opt[rest[i].slice(2)] = rest[i + 1]; }
 await (cmd === 'build' ? build(src, out, opt) : cmd === 'review' ? review(src, opt) : record(src, out, opt));

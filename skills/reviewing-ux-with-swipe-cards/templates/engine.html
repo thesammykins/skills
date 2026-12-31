@@ -43,11 +43,11 @@ body { margin: 0; background: var(--sc-bg); color: var(--sc-fg); font: 13px/20px
 /* Deck & Slot */
 #sc-deck { position: relative; }
 #sc-slot { position: relative; min-width: 0; }
-.sc-card { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: var(--sc-surface); border: 1px solid var(--sc-border); transform-origin: 0 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
+.sc-card { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: linear-gradient(var(--sc-surface) 0 0) var(--sc-bg); border: 1px solid var(--sc-border); transform-origin: 0 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
 .sc-card:not(.sc-top) { pointer-events: none; }
 .sc-dim .sc-top > .sc-stage, .sc-dim .sc-top > .sc-cap, .sc-dim .sc-top > .sc-vbar { opacity: .48; transition: opacity 150ms var(--sc-ease); }
 .sc-card.sc-ease { transition: transform 200ms var(--sc-ease); }
-.sc-stage { position: relative; width: 100%; overflow: hidden; background: var(--sc-surface); display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
+.sc-stage { position: relative; width: 100%; overflow: hidden; background: linear-gradient(var(--sc-surface) 0 0) var(--sc-bg); display: flex; justify-content: center; align-items: flex-start; min-width: 0; }
 .sc-scene { position: relative; overflow: hidden; container-type: inline-size; transform-origin: top center; flex: none; }
 .sc-scene > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sc-scene img { pointer-events: none; }
@@ -135,7 +135,7 @@ body { margin: 0; background: var(--sc-bg); color: var(--sc-fg); font: 13px/20px
 #sc[data-view="grid"] .sc-gfoot { display: block; }
 .sc-gbtns { display: flex; gap: 6px; }
 .sc-gbtns button { flex: 1; min-height: 32px; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 7px; background: var(--sc-bg); color: var(--sc-fg); font-size: 12px; font-weight: 500; cursor: pointer; }
-.sc-gbtns button[data-g="keep"][aria-pressed="true"] { background: var(--sc-ok); border-color: var(--sc-ok); color: #fff; }
+.sc-gbtns button[data-g="keep"][aria-pressed="true"] { background: var(--sc-ok); border-color: var(--sc-ok); color: var(--sc-bg); }
 .sc-gbtns button[data-g="nope"][aria-pressed="true"] { background: color-mix(in oklab, var(--sc-bad) 14%, var(--sc-bg)); border-color: var(--sc-bad); color: var(--sc-bad); }
 .sc-gnope { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sc-border); }
 .sc-gnope .sc-gpills { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -157,6 +157,7 @@ body { margin: 0; background: var(--sc-bg); color: var(--sc-fg); font: 13px/20px
 
 /* Classes and attributes for card authors */
 .window { position: absolute; inset: 14px 14px 0; overflow: hidden; border-radius: 10px 10px 0 0; background: #fff; color: #1c1c22; color-scheme: light; border: 1px solid rgb(0 0 0 / .1); border-bottom: 0; box-shadow: 0 2px 10px rgb(0 0 0 / .06); font-size: 13px; line-height: 18px; }
+#sc .sc-scene.sc-fw > .window { position: relative; inset: auto; margin: 14px 14px 0; min-height: 266px; }
 .stage { position: relative; width: 100%; min-height: 100%; padding: 14px; background: var(--sc-bg); color: var(--sc-fg); font-size: 13px; line-height: 19px; }
 :where([data-vote], [data-alt]) { position: relative; }
 :where([data-vote]) { z-index: 3; }
@@ -167,13 +168,13 @@ body { margin: 0; background: var(--sc-bg); color: var(--sc-fg); font: 13px/20px
 .sc-tags { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .sc-tag { position: absolute; padding: 1px 7px; border-radius: 5px; background: #f5c542; color: #17171c; font: 600 11px/16px var(--sc-font); white-space: nowrap; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
 .sc-line { position: absolute; height: 1.5px; margin-top: -.75px; background: #d99b00; transform-origin: 0 50%; }
-.sc-tag.sc-other { background: var(--sc-muted-bg); color: var(--sc-fg); border: 1px solid var(--sc-border); box-shadow: none; }
+.sc-tag.sc-other { background: linear-gradient(var(--sc-muted-bg) 0 0) var(--sc-bg); color: var(--sc-fg); border: 1px solid var(--sc-border); box-shadow: none; }
 .sc-line.sc-other { background: var(--sc-muted); }
 [data-live] { cursor: default; touch-action: none; }
 [data-live].sc-on { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
 [data-sortable] > * { position: relative; cursor: grab; touch-action: none; }
 [data-sortable][data-handle] > * { cursor: default; }
-[data-sortable] > .sc-lift { z-index: 5; background: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / .18); cursor: grabbing; }
+[data-sortable] > .sc-lift { z-index: 5; background: light-dark(#fff, #25252c); box-shadow: 0 6px 18px rgb(0 0 0 / .18); cursor: grabbing; }
 .tune { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .tune input { flex: 1; min-width: 0; accent-color: var(--sc-accent); }
 .tune output { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; opacity: .7; }
@@ -363,7 +364,7 @@ const cards = [...slot.querySelectorAll('section[data-title]')].map((el) => {
 	else scene.style.cssText = `width:${w}px;height:${sceneH}px`;
 	scene.append(...el.childNodes);
 	const fluidWindow = fluid && !!scene.querySelector(':scope > .window');
-	if (fluidWindow) scene.style.minHeight = sceneH + 'px';
+	if (fluidWindow) scene.classList.add('sc-fw');
 	stage.append(scene);
 
 	/* In-card variants (direct children of section, .stage, or .window) */
@@ -407,7 +408,7 @@ const cards = [...slot.querySelectorAll('section[data-title]')].map((el) => {
 	}
 
 	const cap = make('div', 'sc-cap');
-	const altCount = card.alts.length;
+	const altCount = new Set([card.nope, ...card.alts]).size;
 	const nopeLabel = altCount > 1 ? `Nope: ${card.nope} (+${altCount - 1} more or rethink)` : `Nope: ${card.nope}`;
 	cap.append(make('b', '', card.title), make('span', '', nopeLabel));
 
@@ -439,15 +440,10 @@ let noting = null, live = null, drag = null, sent = false, reviewOpen = false;
 let userView = null;
 let crossed = false;
 
-const altOptionsFor = (c) => {
-	const list = c.alts.length ? [...c.alts] : [c.nope];
-	if (!list.includes(c.nope)) list.unshift(c.nope);
-	return list;
-};
+const altOptionsFor = (c) => [...new Set([c.nope, ...c.alts])];
 
 function resolvedView() {
-	const w = shell.clientWidth || innerWidth;
-	if (w < 620) return 'stack';
+	if (innerWidth < 620) return 'stack';
 	if (userView) return userView;
 	if (defaultLayout !== 'auto' && ['stack', 'split', 'grid'].includes(defaultLayout)) return defaultLayout;
 	const wide = cards.some((c) => c.fluid || c.variants.length > 1 || c.alts.length > 1 || (modeMeta === 'page' && c.w >= 540));
@@ -494,6 +490,18 @@ function syncNopePills(v) {
 		b.setAttribute('aria-checked', String(active));
 	}
 }
+function wireRadioArrows(box) {
+	box.addEventListener('keydown', (e) => {
+		if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+		const pills = [...box.querySelectorAll('button')];
+		const idx = pills.indexOf(document.activeElement);
+		if (idx < 0 || !pills.length) return;
+		e.preventDefault();
+		const next = pills[(idx + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + pills.length) % pills.length];
+		next.focus();
+		next.click();
+	});
+}
 function renderNopePills(v) {
 	if (altsBox.dataset.card === v.card.id) return syncNopePills(v);
 	altsBox.dataset.card = v.card.id;
@@ -501,12 +509,12 @@ function renderNopePills(v) {
 	const makePill = (label, value, kind) => {
 		const b = make('button', 'sc-alt-pill', label);
 		b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = kind; b.dataset.val = value;
-		b.onclick = () => {
+		b.onclick = (e) => {
 			haptic('selection');
 			if (kind === 'rethink') { v.decision = 'rethink'; v.choice = 'Needs rethink'; }
 			else { v.decision = 'nope'; v.choice = value; }
 			syncNopePills(v);
-			if (kind === 'rethink') why.focus({ preventScroll: true });
+			if (kind === 'rethink' && e.detail) why.focus({ preventScroll: true });
 		};
 		return b;
 	};
@@ -515,16 +523,7 @@ function renderNopePills(v) {
 	altsBox.replaceChildren(...nodes);
 	syncNopePills(v);
 }
-altsBox.addEventListener('keydown', (e) => {
-	if (!noting || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-	const pills = [...altsBox.querySelectorAll('button')];
-	const idx = pills.indexOf(document.activeElement);
-	if (idx < 0 || !pills.length) return;
-	e.preventDefault();
-	const next = pills[(idx + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + pills.length) % pills.length];
-	next.focus();
-	next.click();
-});
+wireRadioArrows(altsBox);
 
 function syncGridCard(c) {
 	const v = voteOf(c);
@@ -535,18 +534,23 @@ function syncGridCard(c) {
 	c.gNo.setAttribute('aria-pressed', String(v?.decision === 'nope' || v?.decision === 'rethink'));
 	c.gnope.hidden = !(v && v.decision !== 'keep');
 	if (v && v.decision !== 'keep') {
-		const opts = altOptionsFor(c);
-		const pills = opts.map((opt) => {
-			const b = make('button', 'sc-alt-pill', opt); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = 'alt';
-			b.setAttribute('aria-checked', String(v.decision === 'nope' && v.choice === opt));
-			b.onclick = () => { haptic('selection'); v.decision = 'nope'; v.choice = opt; syncGridCard(c); updateGridBar(); };
-			return b;
-		});
-		const r = make('button', 'sc-alt-pill', 'Needs rethink'); r.type = 'button'; r.setAttribute('role', 'radio'); r.dataset.kind = 'rethink';
-		r.setAttribute('aria-checked', String(v.decision === 'rethink'));
-		r.onclick = () => { haptic('selection'); v.decision = 'rethink'; v.choice = 'Needs rethink'; syncGridCard(c); updateGridBar(); c.gnote.focus(); };
-		pills.push(r);
-		c.gpills.replaceChildren(...pills);
+		if (!c.gpills.childElementCount) {
+			const opts = altOptionsFor(c);
+			const pills = opts.map((opt) => {
+				const b = make('button', 'sc-alt-pill', opt); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.kind = 'alt'; b.dataset.val = opt;
+				b.onclick = () => { const cur = voteOf(c); if (!cur) return; haptic('selection'); cur.decision = 'nope'; cur.choice = opt; syncGridCard(c); updateGridBar(); };
+				return b;
+			});
+			const r = make('button', 'sc-alt-pill', 'Needs rethink'); r.type = 'button'; r.setAttribute('role', 'radio'); r.dataset.kind = 'rethink'; r.dataset.val = 'Needs rethink';
+			r.onclick = (e) => { const cur = voteOf(c); if (!cur) return; haptic('selection'); cur.decision = 'rethink'; cur.choice = 'Needs rethink'; syncGridCard(c); updateGridBar(); if (e.detail) c.gnote.focus(); };
+			pills.push(r);
+			c.gpills.replaceChildren(...pills);
+			wireRadioArrows(c.gpills);
+		}
+		for (const b of c.gpills.querySelectorAll('button')) {
+			const active = b.dataset.kind === 'rethink' ? v.decision === 'rethink' : (v.decision === 'nope' && v.choice === b.dataset.val);
+			b.setAttribute('aria-checked', String(active));
+		}
 		if (c.gnote.value !== v.note) c.gnote.value = v.note;
 	}
 }
@@ -635,6 +639,7 @@ function draw() {
 	if (done) return summary();
 
 	if (view === 'grid') {
+		if (noting) { noting.note = why.value.trim(); noting = null; }
 		note.hidden = true;
 		slot.classList.remove('sc-dim');
 		slot.style.height = '';
@@ -754,7 +759,7 @@ function vote(keep) {
 		renderNopePills(v);
 	}
 	draw();
-	if (!keep) why.focus({ preventScroll: true });
+	if (!keep) (altOptionsFor(c).length > 1 ? altsBox.querySelector('[aria-checked="true"]') || why : why).focus({ preventScroll: true });
 }
 
 function closeNote(save) {
@@ -832,12 +837,15 @@ addEventListener('keydown', (e) => {
 	if (e.target === why) {
 		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); return; }
 		if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); closeNote(true); return; }
-		if (!why.value) pickAlt();
 		return;
 	}
 	if (noting) {
 		if (e.key === 'Escape') { e.preventDefault(); closeNote(false); return; }
-		if (e.key === 'Enter' && !e.isComposing && e.target.id !== 'sc-skip') { e.preventDefault(); closeNote(true); return; }
+		if (e.key === 'Enter' && !e.isComposing) {
+			const b = e.target.closest?.('button');
+			if (b && !altsBox.contains(b)) return;
+			b?.click(); e.preventDefault(); closeNote(true); return;
+		}
 		pickAlt();
 		return;
 	}
@@ -895,8 +903,7 @@ for (const list of slot.querySelectorAll('[data-sortable]')) list.addEventListen
 });
 
 /* Summary and Submit */
-const inHidden = (el, stop) => { for (let p = el; p && p !== stop; p = p.parentElement) if (p.hidden) return true; return false; };
-const tuned = (c) => [...c.el.querySelectorAll('input[data-tune]')].filter((i) => !inHidden(i, c.el)).map((i) => ` (${i.dataset.tune}: ${i.value}${i.dataset.unit || ''})`).join('');
+const tuned = (c) => [...c.el.querySelectorAll('input[data-tune]')].filter((i) => !i.closest('[data-variant][hidden]')).map((i) => ` (${i.dataset.tune}: ${i.value}${i.dataset.unit || ''})`).join('');
 const variantTag = (v) => v.card.variants.length > 1 && v.card.activeVariant ? ` [variant: ${v.card.activeVariant}]` : '';
 const orderedVotes = () => cards.map((c) => voteOf(c)).filter(Boolean);
 
@@ -937,6 +944,7 @@ function summary() {
 			const rb = make('button', 'sc-alt-pill', 'Needs rethink'); rb.type = 'button'; rb.setAttribute('role', 'radio'); rb.dataset.kind = 'rethink'; rb.dataset.val = 'Needs rethink';
 			rb.onclick = () => { v.decision = 'rethink'; v.choice = 'Needs rethink'; updateHead(); syncPills(); };
 			pills.append(rb);
+			wireRadioArrows(pills);
 			syncPills();
 			body.append(pills);
 			const t = make('textarea', ''); t.rows = 1; t.value = v.note; t.placeholder = 'Optional note…'; t.setAttribute('aria-label', 'Note on: ' + v.card.title);
